@@ -1,0 +1,43 @@
+---
+description: Standard edge-swipe navigation pattern for all screen transitions
+alwaysApply: true
+---
+
+# Edge Swipe Navigation
+
+All screen-to-screen edge swipe gestures in Eureka follow one pattern. Do not deviate without explicit approval.
+
+## Shell overlay strips only
+
+Horizontal `DragGesture` for navigation lives on `HomeView`'s `.overlay(alignment: .leading / .trailing)` on the outermost `ZStack`. Never inside a `ScrollView`, never on a sliding child view.
+
+## One condition block picks the strip
+
+The `if / else if` chain in each overlay decides which gesture is active. Priority = topmost visible screen first:
+
+```
+library detail > drawer > home
+```
+
+Example (leading overlay):
+
+```swift
+if libraryOverlayProject != nil {
+    libraryDetailEdgeSwipeStrip(width: W)
+} else if drawerOffset < 0 {
+    drawerEdgeSwipeStrip(kind: .openFromHome, width: W)
+}
+```
+
+## All snap math goes through StandardEdgeSwipe
+
+New screen transitions reuse existing methods (`snapDrawerTarget`, `snapOverlaySlideLikeDrawer`) or add a parallel method in `Eureka/Interactions/StandardEdgeSwipe.swift`. No one-off gesture math in individual views.
+
+## Shared constants
+
+- Strip width: `StandardEdgeSwipe.Metrics.edgeWidth` — change once, applies everywhere.
+- Spring: `StandardEdgeSwipe.snapAnimation` — one spring for all edge transitions.
+
+## No alternative patterns
+
+Do not introduce inline `DragGesture` on content views, `NavigationStack` system back gestures, or `UIScreenEdgePanGestureRecognizer` without explicit approval.

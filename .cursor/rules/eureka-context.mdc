@@ -1,0 +1,48 @@
+---
+description: Eureka app context—user flow, screens, V1 scope. Reference for all agents.
+alwaysApply: true
+---
+
+# Eureka App Context
+
+## Starting a New Chat
+
+Read [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) – Build Status section first. It shows current focus, what's done, and what's next. **Order:** stability and functional testing → UI polish → final validation. Pick up from there. Update the Build Status when work completes.
+
+## App Overview
+
+iOS idea capture app. Record voice → AI summarizes → action plan. Goal: move from idea to action.
+
+## Screens and Paths
+
+- **Home** – Hub. Record (Path A) or Library (Path B).
+- **Path A:** Record → Processing → Summary + Action Plan
+- **Path B:** Library → Idea Folder (idea detail)
+
+**Draft thread on Home:** Stop does **not** clear the transcript. Tap record again **continues** the same idea (appended). **X (Cancel)** clears the draft—only then is it a “new thread” / new idea.
+
+## Code Mapping
+
+| Screen | View |
+|--------|------|
+| Home | HomeView |
+| Record | HomeView (tap orb) |
+| Processing | HomeView ("Synthesizing…") |
+| Summary + Action Plan | IdeaDetailView |
+| Library | DrawerView |
+| Idea Folder | IdeaDetailView |
+
+## Error States
+
+Shown as **pop-ups** (Alert with message + Retry), not separate screens. See [docs/USER_FLOW.md](docs/USER_FLOW.md) for full list.
+
+## V1 Scope
+
+**In:** Real AI (Anthropic), Home flow, Drawer, Drawer search, Save raw notes on synthesis fail.
+**Out:** Continue by voice, IdeaSessionView, Guided Prompts.
+**Defer:** Schedule, Start now.
+
+## Docs
+
+- [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) – Phases, checklists, build command
+- [docs/USER_FLOW.md](docs/USER_FLOW.md) – Full user flow and error states
