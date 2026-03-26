@@ -15,7 +15,10 @@ struct IdeaSessionView: View {
 
             Spacer()
 
-            OrbView(state: speechManager.isRecording ? .listening : .idle)
+            OrbView(
+                state: speechManager.isRecording ? .listening : .idle,
+                voiceLevel: speechManager.voiceLevel
+            )
 
             Spacer()
                 .frame(height: 24)

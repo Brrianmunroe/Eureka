@@ -13,11 +13,17 @@ final class SpeechRecognitionManager: ObservableObject {
     @Published var isRecording = false
     @Published var transcript = ""
     @Published var errorMessage: String?
+    @Published var voiceLevel: CGFloat = 0
 
     private var audioEngine: AVAudioEngine?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private static let speechFloorDB: Float = -52
+    private static let speechCeilingDB: Float = -10
+    private static let noiseGateLevel: CGFloat = 6
+    private static let attackSmoothing: CGFloat = 0.35
+    private static let releaseSmoothing: CGFloat = 0.10
 
     /// True while we are tearing down after the user tapped to stop. `SFSpeechRecognizer` often reports an error for this (e.g. cancel); that should not be shown as a failure.
     private var endingSessionByUserChoice = false
@@ -123,11 +129,20 @@ final class SpeechRecognitionManager: ObservableObject {
 
             let format = inputNode.outputFormat(forBus: 0)
             inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                self?.recognitionRequest?.append(buffer)
+                guard let self else { return }
+                self.recognitionRequest?.append(buffer)
+                let rawLevel = Self.voiceLevelFromAudioBuffer(buffer)
+                let gatedLevel: CGFloat = rawLevel <= Self.noiseGateLevel ? 0 : rawLevel
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    let alpha = gatedLevel > self.voiceLevel ? Self.attackSmoothing : Self.releaseSmoothing
+                    self.voiceLevel += (gatedLevel - self.voiceLevel) * alpha
+                }
             }
 
             engine.prepare()
             try engine.start()
+            voiceLevel = 0
             isRecording = true
         } catch {
             errorMessage = "We couldn't start recording. Tap to try again."
@@ -148,6 +163,7 @@ final class SpeechRecognitionManager: ObservableObject {
         recognitionRequest = nil
         recognitionTask = nil
         isRecording = false
+        voiceLevel = 0
     }
 
     /// Combines `accumulatedPrefix` (draft before this take) with the live session string. Never wipes prior text with an empty callback.
@@ -179,6 +195,25 @@ final class SpeechRecognitionManager: ObservableObject {
             return code == 216 || code == 203
         }
         return false
+    }
+
+    /// Converts raw mic PCM into a user-friendly loudness range (0...100) for voice-reactive UI.
+    private static func voiceLevelFromAudioBuffer(_ buffer: AVAudioPCMBuffer) -> CGFloat {
+        guard let channelData = buffer.floatChannelData?[0] else { return 0 }
+        let frameCount = Int(buffer.frameLength)
+        guard frameCount > 0 else { return 0 }
+
+        var sum: Float = 0
+        for i in 0..<frameCount {
+            let sample = channelData[i]
+            sum += sample * sample
+        }
+
+        let rms = sqrt(sum / Float(frameCount))
+        let db = 20 * log10(max(rms, 0.000_01))
+        let normalized = (db - Self.speechFloorDB) / (Self.speechCeilingDB - Self.speechFloorDB)
+        let clamped = min(max(normalized, 0), 1)
+        return CGFloat(clamped * 100)
     }
 
     /// Restores a persisted draft. `accumulatedPrefix` matches `transcript` so the next take appends with a blank line, same as continuous capture.

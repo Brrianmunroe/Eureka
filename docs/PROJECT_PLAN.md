@@ -8,7 +8,7 @@ North Star document for building Eureka. Work linearly—plan once, build forwar
 
 **Current focus:** Stability and functional testing — verify flows, fix bugs and hiccups. **Do not start UI polish until this pass is solid.**
 
-**Recent:** Fixed library edge-back gesture: overlay condition checked `drawerOffset < 0` first, so the drawer-open strip was shown instead of the library-back strip (causing double-swipe). Fix: check `libraryOverlayProject` first; drawer stays open behind the overlay so back-swipe reveals it. Synthesis: `NavigationLink`. Draft: `DraftTranscriptStore`.
+**Recent:** Added Idea Drawer back-drop interaction in the shell flow: Back from idea detail now opens the drawer and animates a contract/drop handoff into the top row, with a row arrival pulse and Reduce Motion fallback. Also fixed library edge-back gesture ordering (`libraryOverlayProject` checked before drawer strip) so back-swipe reveals the open drawer reliably.
 
 **Next after that:** UI polish (Phase 5), then final validation (Phase 6), then pre-launch error copy (Phase 7).
 

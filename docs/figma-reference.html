@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eureka — Figma Component Reference</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f2f2f7;
+    --bg-tertiary: #e5e5ea;
+    --text-primary: #000000;
+    --text-secondary: #6e6e73;
+    --text-tertiary: #aeaeb2;
+    --accent: #007aff;
+    --accent-light: rgba(0,122,255,0.12);
+    --red: #ff3b30;
+    --red-light: rgba(255,59,48,0.12);
+    --green: #34c759;
+    --border: #d1d1d6;
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --card-shadow-lg: 0 4px 16px rgba(0,0,0,0.10);
+    --separator: #c6c6c8;
+    --overlay-dim: rgba(0,0,0,0.3);
+  }
+  .dark {
+    --bg: #1c1c1e;
+    --bg-secondary: #2c2c2e;
+    --bg-tertiary: #3a3a3c;
+    --text-primary: #ffffff;
+    --text-secondary: #8e8e93;
+    --text-tertiary: #636366;
+    --border: #38383a;
+    --separator: #48484a;
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --card-shadow-lg: 0 4px 16px rgba(0,0,0,0.4);
+    --overlay-dim: rgba(0,0,0,0.55);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.5;
+    transition: background 0.3s, color 0.3s;
+  }
+  .page-header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    backdrop-filter: blur(10px);
+  }
+  .page-header h1 { font-size: 20px; font-weight: 700; }
+  .page-header .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+  .toggle-wrap input[type="checkbox"] { display: none; }
+  .toggle-track {
+    width: 44px; height: 26px; border-radius: 13px;
+    background: var(--bg-tertiary); position: relative; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-track::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 22px; height: 22px; border-radius: 11px;
+    background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+  }
+  .toggle-wrap input:checked + .toggle-track { background: var(--accent); }
+  .toggle-wrap input:checked + .toggle-track::after { transform: translateX(18px); }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+  /* Screen sections */
+  .screen-section {
+    margin-bottom: 32px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: var(--card-shadow);
+  }
+  .screen-header {
+    padding: 16px 20px;
+    background: var(--bg-secondary);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    user-select: none;
+  }
+  .screen-header:hover { opacity: 0.85; }
+  .screen-header h2 { font-size: 17px; font-weight: 600; }
+  .screen-header .count-badge {
+    font-size: 12px; font-weight: 500;
+    background: var(--accent); color: white;
+    padding: 2px 10px; border-radius: 10px;
+  }
+  .screen-header .chevron {
+    font-size: 14px; color: var(--text-secondary);
+    transition: transform 0.2s;
+    margin-left: 12px;
+  }
+  .screen-header.collapsed .chevron { transform: rotate(-90deg); }
+  .screen-body { padding: 20px; }
+  .screen-body.hidden { display: none; }
+
+  /* Component groups */
+  .component-group { margin-bottom: 28px; }
+  .component-group:last-child { margin-bottom: 0; }
+  .component-name {
+    font-size: 15px; font-weight: 600; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .component-name .state-count {
+    font-size: 11px; font-weight: 500;
+    background: var(--bg-tertiary); color: var(--text-secondary);
+    padding: 1px 8px; border-radius: 8px;
+  }
+  .component-desc {
+    font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;
+  }
+
+  /* State cards row */
+  .states-row {
+    display: flex; flex-wrap: wrap; gap: 16px;
+  }
+  .state-card {
+    flex: 1 1 260px; max-width: 380px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: var(--card-shadow);
+  }
+  .state-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    padding: 8px 12px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+  .state-preview {
+    padding: 16px;
+    min-height: 60px;
+    display: flex; flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Reusable mock elements */
+  .mock-phone {
+    width: 100%; max-width: 320px;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 0 auto;
+  }
+  .mock-phone-inner { padding: 12px; }
+
+  .mock-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px;
+  }
+  .mock-icon {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--accent); cursor: default;
+  }
+
+  .mock-orb {
+    width: 100px; height: 100px; border-radius: 50%;
+    margin: 16px auto; display: block;
+  }
+  .mock-orb.idle {
+    background: radial-gradient(circle, rgba(0,122,255,0.9) 0%, rgba(0,122,255,0.5) 50%, rgba(0,122,255,0.2) 100%);
+    box-shadow: 0 0 16px rgba(0,122,255,0.4);
+  }
+  .mock-orb.listening {
+    background: radial-gradient(circle, rgba(0,122,255,0.9) 0%, rgba(0,122,255,0.5) 50%, rgba(0,122,255,0.2) 100%);
+    box-shadow: 0 0 24px rgba(0,122,255,0.4);
+    transform: scale(1.05);
+  }
+  .mock-orb.synthesizing {
+    background: radial-gradient(circle, rgba(30,96,210,0.92) 0%, rgba(56,133,245,0.55) 50%, rgba(56,133,245,0.22) 100%);
+    box-shadow: 0 0 26px rgba(30,96,210,0.45);
+    animation: synthPulse 0.95s ease-in-out infinite alternate;
+  }
+  @keyframes synthPulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.06); }
+  }
+
+  .mock-text { font-size: 13px; color: var(--text-primary); }
+  .mock-text.secondary { color: var(--text-secondary); }
+  .mock-text.error { color: var(--red); }
+  .mock-text.small { font-size: 11px; }
+  .mock-text.caption { font-size: 11px; color: var(--text-secondary); }
+  .mock-text.headline { font-size: 15px; font-weight: 600; }
+  .mock-text.title { font-size: 20px; font-weight: 700; }
+  .mock-text.center { text-align: center; }
+
+  .mock-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 8px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
+    border: none; cursor: default;
+  }
+  .mock-btn.primary { background: var(--accent); color: white; }
+  .mock-btn.secondary { background: var(--accent-light); color: var(--accent); }
+  .mock-btn.tertiary { background: var(--bg-secondary); color: var(--text-secondary); }
+  .mock-btn.destructive { background: var(--red); color: white; }
+  .mock-btn.destructive-text { background: transparent; color: var(--red); }
+  .mock-btn.link { background: transparent; color: var(--accent); padding: 4px 0; }
+  .mock-btn.disabled { opacity: 0.4; }
+  .mock-btn.full { width: 100%; }
+  .mock-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .mock-input {
+    width: 100%; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; background: var(--bg);
+    color: var(--text-primary);
+  }
+  .mock-input.placeholder { color: var(--text-tertiary); }
+
+  .mock-bubble {
+    background: var(--bg-secondary);
+    border-radius: 16px;
+    padding: 12px 16px;
+    font-size: 13px; color: var(--text-primary);
+  }
+
+  .mock-pill {
+    height: 44px; border-radius: 22px;
+    background: var(--bg-secondary);
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mock-pill-fill {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    background: var(--accent);
+    border-radius: 22px;
+  }
+  .mock-pill-label {
+    position: relative; z-index: 1;
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+  }
+
+  .mock-alert {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--card-shadow-lg);
+    max-width: 280px;
+    text-align: center;
+  }
+  .mock-alert-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .mock-alert-message { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+  .mock-alert-actions {
+    display: flex; flex-direction: column; gap: 0;
+    border-top: 1px solid var(--separator);
+  }
+  .mock-alert-btn {
+    padding: 10px; font-size: 15px; font-weight: 500;
+    color: var(--accent); text-align: center;
+    border-bottom: 1px solid var(--separator);
+    cursor: default;
+  }
+  .mock-alert-btn:last-child { border-bottom: none; }
+  .mock-alert-btn.destructive { color: var(--red); }
+  .mock-alert-btn.bold { font-weight: 600; }
+
+  .mock-banner {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 12px 16px;
+    text-align: center;
+  }
+
+  .mock-row {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--separator);
+  }
+  .mock-row:last-child { border-bottom: none; }
+  .mock-row.highlighted {
+    background: var(--accent-light);
+    border-radius: 10px;
+    padding: 10px; margin: -2px -10px;
+    transform: scale(1.02);
+  }
+
+  .mock-swipe-row {
+    display: flex; align-items: stretch;
+  }
+  .mock-swipe-content { flex: 1; padding: 10px 0; }
+  .mock-swipe-action {
+    width: 72px; background: var(--red); color: white;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500; gap: 2px;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .mock-disclosure {
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden;
+  }
+  .mock-disclosure-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; cursor: default;
+    font-size: 15px; font-weight: 600;
+  }
+  .mock-disclosure-body {
+    padding: 10px 14px; border-top: 1px solid var(--border);
+    font-size: 13px; color: var(--text-secondary);
+  }
+
+  .mock-card {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  .mock-gradient-bar {
+    background: linear-gradient(to bottom, transparent, var(--bg) 40%, var(--bg));
+    padding: 10px 16px 12px;
+  }
+
+  .mock-form-section { margin-bottom: 12px; }
+  .mock-form-label {
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.3px; color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .mock-form-footer {
+    font-size: 11px; color: var(--text-secondary); margin-top: 4px;
+  }
+
+  .mock-nav-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+  }
+  .mock-nav-title { font-size: 15px; font-weight: 600; }
+  .mock-nav-back { font-size: 13px; color: var(--accent); display: flex; align-items: center; gap: 2px; }
+
+  .mock-step-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+  .mock-step-num { color: var(--text-secondary); min-width: 18px; }
+
+  .mock-bullet { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; }
+  .mock-bullet::before { content: '•'; color: var(--text-secondary); }
+
+  .dim-overlay {
+    position: absolute; inset: 0;
+    background: var(--overlay-dim);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .hidden-el { opacity: 0.25; border: 2px dashed var(--border); }
+  .hidden-label {
+    font-size: 11px; color: var(--text-tertiary);
+    text-align: center; padding: 16px;
+    font-style: italic;
+  }
+
+  .spacer { height: 8px; }
+  .spacer-lg { height: 16px; }
+
+  hr.section-rule {
+    border: none; border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>Eureka — Figma Component Reference</h1>
+    <div class="subtitle">All V1 components and their visual states</div>
+  </div>
+  <label class="toggle-wrap">
+    <span>Light</span>
+    <input type="checkbox" id="darkToggle">
+    <span class="toggle-track"></span>
+    <span>Dark</span>
+  </label>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- 1. HOME SCREEN -->
+<!-- ============================================================ -->
+<section class="screen-section">
+  <div class="screen-header" onclick="toggleSection(this)">
+    <h2>1. Home Screen</h2>
+    <div>
+      <span class="count-badge">10 components</span>
+      <span class="chevron">&#9660;</span>
+    </div>
+  </div>
+  <div class="screen-body">
+
+    <!-- Top Bar -->
+    <div class="component-group">
+      <div class="component-name">Top Bar <span class="state-count">2 states</span></div>
+      <div class="component-desc">Hamburger icon opens the Ideas drawer. Cancel X discards the current draft thread. X only appears when a transcript exists.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Default (no transcript)</div>
+          <div class="state-preview">
+            <div class="mock-topbar" style="border: 1px solid var(--border); border-radius: 12px;">
+              <div class="mock-icon">&#9776;</div>
+              <div style="width: 28px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Transcript exists (X visible)</div>
+          <div class="state-preview">
+            <div class="mock-topbar" style="border: 1px solid var(--border); border-radius: 12px;">
+              <div class="mock-icon">&#9776;</div>
+              <div class="mock-icon" style="color: var(--text-secondary);">&#10005;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Orb -->
+    <div class="component-group">
+      <div class="component-name">OrbView <span class="state-count">3 states</span></div>
+      <div class="component-desc">Central visual indicator for recording and synthesis status. Radial gradient circle with glow. Animates between states.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Idle</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-orb idle"></div>
+            <div class="mock-text caption center">Static, subtle glow</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Listening (recording)</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-orb listening"></div>
+            <div class="mock-text caption center">Scaled up 1.05x, pulsing glow, repeating animation</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Synthesizing</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-orb synthesizing"></div>
+            <div class="mock-text caption center">Darker blue palette, breathing scale animation (0.95s)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Helper text block -->
+    <div class="component-group">
+      <div class="component-name">Recording Helper Text Block <span class="state-count">4 states</span></div>
+      <div class="component-desc">Text under the orb. Shows instructions, speech errors, or device capability messages. Optional "Open Settings" CTA when error mentions settings.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Default instructions</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text secondary center">Turn sparks into shippable ideas.<br>Start a new idea by tapping the screen to record.</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Speech not available</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text secondary center">Speech recognition isn't available on this device. Try a different device or check that your language is supported.</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Speech error (generic)</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text error center">Speech recognition stopped unexpectedly. Tap the screen to try again.</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Speech error (mentions Settings)</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text error center">Microphone access is required. Go to Settings > Privacy > Microphone to enable it.</div>
+            <div class="spacer"></div>
+            <div style="text-align: center;"><span class="mock-btn link">Open Settings</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Transcript bubble -->
+    <div class="component-group">
+      <div class="component-name">Transcript Preview Bubble <span class="state-count">2 states</span></div>
+      <div class="component-desc">Rounded container showing live/accumulated transcript. Hidden when transcript is empty.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Hidden (no transcript)</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 16px;">
+              <div class="hidden-label">Not rendered</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Visible (transcript present)</div>
+          <div class="state-preview">
+            <div class="mock-bubble">I have this idea for an app that helps people capture their thoughts while they're walking and automatically turns them into structured action plans...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Tap to stop hint -->
+    <div class="component-group">
+      <div class="component-name">Tap-to-Stop Hint <span class="state-count">2 states</span></div>
+      <div class="component-desc">Small helper text that appears only while recording is active.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Hidden (not recording)</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 8px;">
+              <div class="hidden-label">Not rendered</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Visible (recording)</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text caption center">Tap screen to stop.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Bottom capture section -->
+    <div class="component-group">
+      <div class="component-name">Bottom Capture Section <span class="state-count">4 states</span></div>
+      <div class="component-desc">The footer area below the orb. Switches dynamically between four mutually exclusive states depending on recording/synthesis progress.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Empty (recording or no transcript)</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 8px;">
+              <div class="hidden-label">Nothing rendered</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Slide to synthesize</div>
+          <div class="state-preview">
+            <div class="mock-pill">
+              <div class="mock-pill-fill" style="width: 0%;"></div>
+              <div class="mock-pill-label">Slide to synthesize</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Synthesizing</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text caption center">Synthesizing your idea…</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Synthesis error</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text error center" style="font-size: 12px;">We couldn't synthesize this right now. Check your connection and try again.</div>
+            <div class="spacer"></div>
+            <div class="mock-btn-row" style="justify-content: center;">
+              <span class="mock-btn link" style="font-size: 12px;">Retry</span>
+              <span class="mock-btn link" style="font-size: 12px;">Save raw notes anyway</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Slide to synthesize -->
+    <div class="component-group">
+      <div class="component-name">SlideToSynthesizeView (detail) <span class="state-count">3 states</span></div>
+      <div class="component-desc">Custom slider pill. User drags right to trigger synthesis. Progress fill tracks the drag. Triggers at 80% threshold.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Empty (no drag)</div>
+          <div class="state-preview">
+            <div class="mock-pill">
+              <div class="mock-pill-fill" style="width: 0%;"></div>
+              <div class="mock-pill-label">Slide to synthesize</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Partial drag (~40%)</div>
+          <div class="state-preview">
+            <div class="mock-pill">
+              <div class="mock-pill-fill" style="width: 40%;"></div>
+              <div class="mock-pill-label">Slide to synthesize</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Threshold reached (~80%+)</div>
+          <div class="state-preview">
+            <div class="mock-pill">
+              <div class="mock-pill-fill" style="width: 85%;"></div>
+              <div class="mock-pill-label">Slide to synthesize</div>
+            </div>
+            <div class="mock-text caption center">Haptic fires, synthesis begins</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Synthesis error panel -->
+    <div class="component-group">
+      <div class="component-name">Synthesis Error Inline Panel <span class="state-count">1 state</span></div>
+      <div class="component-desc">Appears when AI synthesis fails. Shows error message + two actions: Retry (secondary) and Save raw notes anyway (accent).</div>
+      <div class="states-row">
+        <div class="state-card" style="max-width: 420px;">
+          <div class="state-label">Error visible</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-text error center" style="font-size: 12px;">We couldn't generate a summary. Your recording is saved. Tap Retry to try again.</div>
+            <div class="spacer"></div>
+            <div class="mock-btn-row" style="justify-content: center; gap: 16px;">
+              <span class="mock-btn link" style="color: var(--text-secondary);">Retry</span>
+              <span class="mock-btn link">Save raw notes anyway</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Recording interrupted alert -->
+    <div class="component-group">
+      <div class="component-name">Recording Interrupted Alert <span class="state-count">1 state</span></div>
+      <div class="component-desc">System-style pop-up when iOS interrupts recording (app backgrounded, phone call, etc).</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Alert shown</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-alert">
+              <div class="mock-alert-title">Recording Interrupted</div>
+              <div class="mock-alert-message">Recording was interrupted. Your audio has been auto-saved.</div>
+              <div class="mock-alert-actions">
+                <div class="mock-alert-btn bold">Resume</div>
+                <div class="mock-alert-btn destructive">Discard</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Save error banner -->
+    <div class="component-group">
+      <div class="component-name">Save Error Banner (global) <span class="state-count">2 states</span></div>
+      <div class="component-desc">Top overlay in the app shell. Shows when saving ideas to disk fails. Includes error message + Retry button.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Hidden</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 12px;">
+              <div class="hidden-label">Not rendered</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Visible</div>
+          <div class="state-preview">
+            <div class="mock-banner">
+              <div class="mock-text center" style="font-size: 12px;">We couldn't save your ideas. Your changes are safe for now — tap Retry to save.</div>
+              <div class="spacer"></div>
+              <div style="text-align: center;"><span class="mock-btn link">Retry</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 2. DRAWER -->
+<!-- ============================================================ -->
+<section class="screen-section">
+  <div class="screen-header" onclick="toggleSection(this)">
+    <h2>2. Drawer (Ideas Library)</h2>
+    <div>
+      <span class="count-badge">6 components</span>
+      <span class="chevron">&#9660;</span>
+    </div>
+  </div>
+  <div class="screen-body">
+
+    <!-- Header -->
+    <div class="component-group">
+      <div class="component-name">Drawer Header <span class="state-count">1 state</span></div>
+      <div class="component-desc">"Ideas" title + close chevron button to dismiss the drawer.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Default</div>
+          <div class="state-preview">
+            <div class="mock-topbar" style="border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary);">
+              <div class="mock-text headline">Ideas</div>
+              <div class="mock-icon" style="font-size: 18px;">&#10095;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Search field -->
+    <div class="component-group">
+      <div class="component-name">Search Field <span class="state-count">2 states</span></div>
+      <div class="component-desc">Text field to filter ideas by title or summary content.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Empty / placeholder</div>
+          <div class="state-preview">
+            <input class="mock-input placeholder" value="Search" readonly>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Has text</div>
+          <div class="state-preview">
+            <input class="mock-input" value="capture app" readonly>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Content states -->
+    <div class="component-group">
+      <div class="component-name">Drawer Content State Container <span class="state-count">4 states</span></div>
+      <div class="component-desc">The main content area switches between four mutually exclusive states based on load status, data, and search results.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Load error</div>
+          <div class="state-preview" style="align-items: center; min-height: 100px; justify-content: center;">
+            <div class="mock-text secondary center">We couldn't load your saved ideas. Tap Retry to try again.</div>
+            <div class="spacer"></div>
+            <div style="text-align: center;"><span class="mock-btn link">Retry</span></div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Empty library</div>
+          <div class="state-preview" style="align-items: center; min-height: 100px; justify-content: center;">
+            <div class="mock-text headline center">No ideas yet</div>
+            <div class="mock-text secondary center">Start a new idea from the Home screen.</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">No search results</div>
+          <div class="state-preview" style="align-items: center; min-height: 100px; justify-content: center;">
+            <div class="mock-text secondary center">No ideas match your search. Try different keywords.</div>
+            <div class="spacer"></div>
+            <div style="text-align: center;"><span class="mock-btn link">Clear search</span></div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Populated list</div>
+          <div class="state-preview">
+            <div class="mock-row">
+              <div class="mock-text headline">Voice-to-Action App</div>
+              <div class="mock-text secondary" style="font-size: 12px;">An app that captures voice ideas and turns them into action plans...</div>
+              <div class="mock-text caption">2 hours ago</div>
+            </div>
+            <div class="mock-row">
+              <div class="mock-text headline">Weekend Project Tracker</div>
+              <div class="mock-text secondary" style="font-size: 12px;">A simple tracker for weekend side projects with time estimates...</div>
+              <div class="mock-text caption">1 day ago</div>
+            </div>
+            <div class="mock-row">
+              <div class="mock-text headline">Neighborhood Book Swap</div>
+              <div class="mock-text secondary" style="font-size: 12px;">Community app for swapping books within walking distance...</div>
+              <div class="mock-text caption">3 days ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Idea row card -->
+    <div class="component-group">
+      <div class="component-name">Idea Row Card <span class="state-count">2 states</span></div>
+      <div class="component-desc">Each saved idea in the list. Shows title, summary preview (2-line limit), and relative date. Highlighted state used during back-drop animation.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Normal</div>
+          <div class="state-preview">
+            <div class="mock-row">
+              <div class="mock-text headline">Voice-to-Action App</div>
+              <div class="mock-text secondary" style="font-size: 12px;">An app that captures voice ideas and turns them into action plans with AI...</div>
+              <div class="mock-text caption">2 hours ago</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Highlighted (arrival pulse)</div>
+          <div class="state-preview">
+            <div class="mock-row highlighted">
+              <div class="mock-text headline">Voice-to-Action App</div>
+              <div class="mock-text secondary" style="font-size: 12px;">An app that captures voice ideas and turns them into action plans with AI...</div>
+              <div class="mock-text caption">Just now</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Swipe delete -->
+    <div class="component-group">
+      <div class="component-name">Swipe Delete Action <span class="state-count">2 states</span></div>
+      <div class="component-desc">Trailing swipe action on idea rows. Reveals a red "Delete" action with trash icon.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Hidden (default)</div>
+          <div class="state-preview">
+            <div class="mock-row">
+              <div class="mock-text headline">Voice-to-Action App</div>
+              <div class="mock-text secondary" style="font-size: 12px;">An app that captures voice ideas...</div>
+              <div class="mock-text caption">2 hours ago</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Revealed (swiped left)</div>
+          <div class="state-preview">
+            <div class="mock-swipe-row">
+              <div class="mock-swipe-content">
+                <div class="mock-text headline">Voice-to-Action App</div>
+                <div class="mock-text secondary" style="font-size: 12px;">An app that captures voice ideas...</div>
+                <div class="mock-text caption">2 hours ago</div>
+              </div>
+              <div class="mock-swipe-action">
+                <span style="font-size: 16px;">&#128465;</span>
+                Delete
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Delete failed alert -->
+    <div class="component-group">
+      <div class="component-name">Delete Failed Alert <span class="state-count">1 state</span></div>
+      <div class="component-desc">System-style pop-up when deletion fails.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Alert shown</div>
+          <div class="state-preview" style="align-items: center;">
+            <div class="mock-alert">
+              <div class="mock-alert-title">Delete Failed</div>
+              <div class="mock-alert-message">We couldn't delete this idea. Please try again.</div>
+              <div class="mock-alert-actions">
+                <div class="mock-alert-btn bold">Retry</div>
+                <div class="mock-alert-btn">Cancel</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 3. IDEA DETAIL -->
+<!-- ============================================================ -->
+<section class="screen-section">
+  <div class="screen-header" onclick="toggleSection(this)">
+    <h2>3. Idea Detail</h2>
+    <div>
+      <span class="count-badge">7 components</span>
+      <span class="chevron">&#9660;</span>
+    </div>
+  </div>
+  <div class="screen-body">
+
+    <!-- Header modes -->
+    <div class="component-group">
+      <div class="component-name">Idea Header <span class="state-count">3 states</span></div>
+      <div class="component-desc">Navigation header changes layout depending on how you arrived at the detail screen.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Shell overlay (from drawer)</div>
+          <div class="state-preview">
+            <div class="mock-nav-bar" style="border-radius: 12px;">
+              <div class="mock-nav-back">&#10094; Back</div>
+              <div class="mock-nav-title">Idea</div>
+              <div style="width: 44px;"></div>
+            </div>
+            <div class="mock-text caption" style="margin-top: 6px;">Custom back chevron; centered title; edge swipe enabled</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Standard navigation (system)</div>
+          <div class="state-preview">
+            <div class="mock-nav-bar" style="border-radius: 12px;">
+              <div class="mock-nav-back">&#10094; Back</div>
+              <div class="mock-nav-title">Idea</div>
+              <div style="width: 44px;"></div>
+            </div>
+            <div class="mock-text caption" style="margin-top: 6px;">System back button; standard inline nav title</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Synthesis-pending (no back)</div>
+          <div class="state-preview">
+            <div class="mock-nav-bar" style="border-radius: 12px;">
+              <div style="width: 44px;"></div>
+              <div class="mock-nav-title">Idea</div>
+              <div style="width: 44px;"></div>
+            </div>
+            <div class="mock-text caption" style="margin-top: 6px;">Back button hidden; "Add to Ideas" bar at bottom</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Summary section -->
+    <div class="component-group">
+      <div class="component-name">Summary Section <span class="state-count">2 states</span></div>
+      <div class="component-desc">Shows the AI-generated summary as either bullet points or a single paragraph, depending on data.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Bullet list</div>
+          <div class="state-preview">
+            <div class="mock-text headline" style="margin-bottom: 6px;">Summary</div>
+            <div class="mock-bullet">Voice capture app for on-the-go idea recording</div>
+            <div class="mock-bullet">AI-powered synthesis into structured action plans</div>
+            <div class="mock-bullet">Focus on reducing friction from idea to execution</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Paragraph</div>
+          <div class="state-preview">
+            <div class="mock-text headline" style="margin-bottom: 6px;">Summary</div>
+            <div class="mock-text">A voice capture app that lets people record ideas on the go and uses AI to turn them into structured action plans, reducing the friction between having an idea and actually executing on it.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Game plan section -->
+    <div class="component-group">
+      <div class="component-name">Game Plan Section <span class="state-count">2 states</span></div>
+      <div class="component-desc">Numbered steps list generated by AI. Hidden when no steps are available.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Visible (steps exist)</div>
+          <div class="state-preview">
+            <div class="mock-text headline" style="margin-bottom: 8px;">Game plan</div>
+            <div class="mock-step-row"><span class="mock-step-num">1.</span> Define core voice capture UX flow</div>
+            <div class="mock-step-row"><span class="mock-step-num">2.</span> Build AI synthesis pipeline</div>
+            <div class="mock-step-row"><span class="mock-step-num">3.</span> Design action plan output format</div>
+            <div class="mock-step-row"><span class="mock-step-num">4.</span> Test with 5 early users</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Hidden (no steps)</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 8px;">
+              <div class="hidden-label">Section not rendered</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Next move card -->
+    <div class="component-group">
+      <div class="component-name">Next Move Card <span class="state-count">2 states</span></div>
+      <div class="component-desc">Card with recommended action or committed plan. Contains 3 CTA buttons: Start now, Schedule, Save for later.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Recommended (default)</div>
+          <div class="state-preview">
+            <div class="mock-card">
+              <div class="mock-text headline" style="margin-bottom: 8px;">Next move</div>
+              <div class="mock-text" style="font-weight: 500;">Write down the first thing you'll do</div>
+              <div class="mock-text secondary" style="font-size: 12px; margin-top: 2px;">Starting with one clear action reduces activation energy.</div>
+              <div class="spacer-lg"></div>
+              <div class="mock-btn-row">
+                <span class="mock-btn primary" style="flex: 1;">Start now</span>
+                <span class="mock-btn secondary" style="flex: 1;">Schedule</span>
+                <span class="mock-btn tertiary" style="flex: 1;">Save for later</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Committed (scheduled plan)</div>
+          <div class="state-preview">
+            <div class="mock-card">
+              <div class="mock-text headline" style="margin-bottom: 8px;">Next move</div>
+              <div class="mock-text" style="font-weight: 500;">When tomorrow at 9am, I will draft the voice capture UX wireframes.</div>
+              <div class="mock-text caption" style="margin-top: 2px;">Your committed plan</div>
+              <div class="spacer-lg"></div>
+              <div class="mock-btn-row">
+                <span class="mock-btn primary" style="flex: 1;">Start now</span>
+                <span class="mock-btn secondary" style="flex: 1;">Schedule</span>
+                <span class="mock-btn tertiary" style="flex: 1;">Save for later</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Next move buttons -->
+    <div class="component-group">
+      <div class="component-name">Next Move Buttons (isolated) <span class="state-count">3 buttons</span></div>
+      <div class="component-desc">The three action buttons inside the Next Move card. Each has a distinct visual style.</div>
+      <div class="states-row">
+        <div class="state-card" style="max-width: 200px;">
+          <div class="state-label">Start now (primary)</div>
+          <div class="state-preview" style="align-items: center;">
+            <span class="mock-btn primary full">Start now</span>
+            <div class="mock-text caption center">Accent fill, white text</div>
+          </div>
+        </div>
+        <div class="state-card" style="max-width: 200px;">
+          <div class="state-label">Schedule (secondary)</div>
+          <div class="state-preview" style="align-items: center;">
+            <span class="mock-btn secondary full">Schedule</span>
+            <div class="mock-text caption center">Accent tint, accent text</div>
+          </div>
+        </div>
+        <div class="state-card" style="max-width: 200px;">
+          <div class="state-label">Save for later (tertiary)</div>
+          <div class="state-preview" style="align-items: center;">
+            <span class="mock-btn tertiary full">Save for later</span>
+            <div class="mock-text caption center">Secondary bg, secondary text</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Transcript accordion -->
+    <div class="component-group">
+      <div class="component-name">Transcript Accordion <span class="state-count">2 states</span></div>
+      <div class="component-desc">Disclosure group that reveals the raw transcript text when expanded.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Collapsed</div>
+          <div class="state-preview">
+            <div class="mock-disclosure">
+              <div class="mock-disclosure-header">
+                Transcript <span style="color: var(--text-secondary);">&#9654;</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Expanded</div>
+          <div class="state-preview">
+            <div class="mock-disclosure">
+              <div class="mock-disclosure-header">
+                Transcript <span style="color: var(--text-secondary);">&#9660;</span>
+              </div>
+              <div class="mock-disclosure-body">
+                I have this idea for an app that helps people capture their thoughts while they're walking and automatically turns them into structured action plans. The key insight is that most ideas die because there's too much friction between having the idea and doing something about it...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Bottom add bar -->
+    <div class="component-group">
+      <div class="component-name">Bottom Add Bar <span class="state-count">2 states</span></div>
+      <div class="component-desc">Sticky CTA at the bottom of the detail screen. Only appears after synthesis (before the idea is saved to the library).</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Hidden (already in library)</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 8px;">
+              <div class="hidden-label">Not rendered</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Visible (synthesis-pending)</div>
+          <div class="state-preview">
+            <div class="mock-gradient-bar" style="border-radius: 12px; border: 1px solid var(--border);">
+              <span class="mock-btn primary full" style="height: 50px; border-radius: 14px; font-size: 15px;">Add to Ideas</span>
+            </div>
+            <div class="mock-text caption" style="margin-top: 4px;">Gradient fade from content into solid bg, then full-width primary CTA</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 4. SCHEDULE SHEET -->
+<!-- ============================================================ -->
+<section class="screen-section">
+  <div class="screen-header" onclick="toggleSection(this)">
+    <h2>4. Schedule Sheet</h2>
+    <div>
+      <span class="count-badge">3 components</span>
+      <span class="chevron">&#9660;</span>
+    </div>
+  </div>
+  <div class="screen-body">
+
+    <!-- Form fields -->
+    <div class="component-group">
+      <div class="component-name">Form Fields <span class="state-count">2 states each</span></div>
+      <div class="component-desc">Two text fields in a form: "When" (time/context) and "I will" (action). Each can be empty or filled.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Both empty</div>
+          <div class="state-preview">
+            <div class="mock-form-section">
+              <div class="mock-form-label">When</div>
+              <input class="mock-input placeholder" value="When (e.g. Tomorrow at 9am, After my morning coffee)" readonly style="font-size: 12px;">
+              <div class="mock-form-footer">Pick a specific time or context that works for you.</div>
+            </div>
+            <div class="mock-form-section">
+              <div class="mock-form-label">I will</div>
+              <input class="mock-input placeholder" value="I will..." readonly style="font-size: 12px;">
+              <div class="mock-form-footer">The action you'll take when the time comes.</div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Both filled</div>
+          <div class="state-preview">
+            <div class="mock-form-section">
+              <div class="mock-form-label">When</div>
+              <input class="mock-input" value="Tomorrow at 9am" readonly style="font-size: 12px;">
+              <div class="mock-form-footer">Pick a specific time or context that works for you.</div>
+            </div>
+            <div class="mock-form-section">
+              <div class="mock-form-label">I will</div>
+              <input class="mock-input" value="Draft the voice capture UX wireframes" readonly style="font-size: 12px;">
+              <div class="mock-form-footer">The action you'll take when the time comes.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Save plan button -->
+    <div class="component-group">
+      <div class="component-name">Save Plan Button <span class="state-count">2 states</span></div>
+      <div class="component-desc">Disabled until both fields are filled. Saves the scheduled plan and dismisses the sheet.</div>
+      <div class="states-row">
+        <div class="state-card" style="max-width: 240px;">
+          <div class="state-label">Disabled (fields empty)</div>
+          <div class="state-preview" style="align-items: center;">
+            <span class="mock-btn primary full disabled">Save plan</span>
+          </div>
+        </div>
+        <div class="state-card" style="max-width: 240px;">
+          <div class="state-label">Enabled (fields filled)</div>
+          <div class="state-preview" style="align-items: center;">
+            <span class="mock-btn primary full">Save plan</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Cancel button -->
+    <div class="component-group">
+      <div class="component-name">Cancel Button <span class="state-count">1 state</span></div>
+      <div class="component-desc">Toolbar cancel action to dismiss the sheet without saving.</div>
+      <div class="states-row">
+        <div class="state-card" style="max-width: 240px;">
+          <div class="state-label">Default</div>
+          <div class="state-preview" style="align-items: center;">
+            <span class="mock-btn link">Cancel</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 5. START NOW SCREEN -->
+<!-- ============================================================ -->
+<section class="screen-section">
+  <div class="screen-header" onclick="toggleSection(this)">
+    <h2>5. Start Now Screen</h2>
+    <div>
+      <span class="count-badge">2 components</span>
+      <span class="chevron">&#9660;</span>
+    </div>
+  </div>
+  <div class="screen-body">
+
+    <!-- First move card -->
+    <div class="component-group">
+      <div class="component-name">First Move Highlight Card <span class="state-count">2 states</span></div>
+      <div class="component-desc">Shows the recommended first action prominently. Falls back to generic text when no recommendation exists.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">With recommendation</div>
+          <div class="state-preview">
+            <div class="mock-text title" style="margin-bottom: 12px;">Your first move</div>
+            <div style="padding: 14px; background: var(--accent-light); border-radius: 12px;">
+              <div class="mock-text" style="font-weight: 500;">Write down the first thing you'll do</div>
+            </div>
+            <div class="spacer"></div>
+            <div class="mock-text secondary" style="font-size: 12px;">Focus on this one action. When you're done, come back and pick the next step from your game plan.</div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Fallback (no recommendation)</div>
+          <div class="state-preview">
+            <div class="mock-text title" style="margin-bottom: 12px;">Your first move</div>
+            <div style="padding: 14px; background: var(--accent-light); border-radius: 12px;">
+              <div class="mock-text" style="font-weight: 500;">Define your first step</div>
+            </div>
+            <div class="spacer"></div>
+            <div class="mock-text secondary" style="font-size: 12px;">Focus on this one action. When you're done, come back and pick the next step from your game plan.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-rule">
+
+    <!-- Up next section -->
+    <div class="component-group">
+      <div class="component-name">Up Next Section <span class="state-count">2 states</span></div>
+      <div class="component-desc">Shows the next 2-3 game plan steps (after the first) as a preview. Hidden when no steps exist.</div>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="state-label">Visible (steps exist)</div>
+          <div class="state-preview">
+            <div class="mock-text headline" style="margin-bottom: 8px;">Up next</div>
+            <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; margin-bottom: 4px;">
+              <span style="color: var(--text-secondary); font-size: 11px;">&#9675;</span>
+              Build AI synthesis pipeline
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; margin-bottom: 4px;">
+              <span style="color: var(--text-secondary); font-size: 11px;">&#9675;</span>
+              Design action plan output format
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px;">
+              <span style="color: var(--text-secondary); font-size: 11px;">&#9675;</span>
+              Test with 5 early users
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <div class="state-label">Hidden (no steps)</div>
+          <div class="state-preview">
+            <div class="hidden-el" style="border-radius: 8px;">
+              <div class="hidden-label">Section not rendered</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</div>
+
+<script>
+  const darkToggle = document.getElementById('darkToggle');
+  darkToggle.addEventListener('change', () => {
+    document.body.classList.toggle('dark', darkToggle.checked);
+  });
+  function toggleSection(header) {
+    header.classList.toggle('collapsed');
+    const body = header.nextElementSibling;
+    body.classList.toggle('hidden');
+  }
+</script>
+</body>
+</html>

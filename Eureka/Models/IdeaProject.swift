@@ -120,11 +120,11 @@ final class IdeaStore: ObservableObject {
         saveToDisk()
     }
 
-    func addProject(fromSynthesisResult result: SynthesisResult) -> IdeaProject {
+    func makeProject(fromSynthesisResult result: SynthesisResult) -> IdeaProject {
         let summary = result.summaryBullets.isEmpty
             ? result.transcript
             : result.summaryBullets.joined(separator: "\n")
-        let project = IdeaProject(
+        return IdeaProject(
             title: result.title,
             summary: summary,
             rawTranscript: result.transcript,
@@ -134,14 +134,23 @@ final class IdeaStore: ObservableObject {
             nextMoveReason: result.nextMoveReason,
             actionState: .synthesized
         )
+    }
+
+    /// Inserts an already prepared project at the top of the drawer list and persists it.
+    func insertProjectAtTop(_ project: IdeaProject) {
         projects.insert(project, at: 0)
         saveToDisk()
+    }
+
+    func addProject(fromSynthesisResult result: SynthesisResult) -> IdeaProject {
+        let project = makeProject(fromSynthesisResult: result)
+        insertProjectAtTop(project)
         return project
     }
 
     /// Creates an IdeaProject from raw transcript only (no synthesis).
     /// Used when synthesis fails and user chooses "Save raw notes anyway".
-    func addProjectFromRawNotes(transcript: String) -> IdeaProject {
+    func makeProjectFromRawNotes(transcript: String) -> IdeaProject {
         let sentences = transcript.split(separator: ".", omittingEmptySubsequences: false)
         let title = sentences.first
             .map { String($0.trimmingCharacters(in: .whitespaces)) }
@@ -151,14 +160,17 @@ final class IdeaStore: ObservableObject {
             .joined(separator: ". ")
             .trimmingCharacters(in: .whitespaces)
         let finalSummary = summary.isEmpty ? transcript : summary
-        let project = IdeaProject(
+        return IdeaProject(
             title: title,
             summary: finalSummary,
             rawTranscript: transcript,
             actionState: .saved_for_later
         )
-        projects.insert(project, at: 0)
-        saveToDisk()
+    }
+
+    func addProjectFromRawNotes(transcript: String) -> IdeaProject {
+        let project = makeProjectFromRawNotes(transcript: transcript)
+        insertProjectAtTop(project)
         return project
     }
 

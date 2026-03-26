@@ -6,6 +6,7 @@ struct IdeaDetailView: View {
     var cameFromSynthesis: Bool = false
     var onViewLibrary: (() -> Void)? = nil
     var onBackToDrawer: (() -> Void)? = nil
+    var onAddToDrawer: (() -> Void)? = nil
 
     @State private var showScheduleSheet = false
 
@@ -16,6 +17,10 @@ struct IdeaDetailView: View {
 
     private func performBackToDrawer() {
         onBackToDrawer?()
+    }
+
+    private func performAddToDrawer() {
+        onAddToDrawer?()
     }
 
     var body: some View {
@@ -77,17 +82,32 @@ struct IdeaDetailView: View {
 
     /// Synthesis, `IdeaLibraryView`, previews: system navigation bar.
     private var standardDetailBody: some View {
-        GeometryReader { geo in
-            ScrollView {
-                ideaScrollContent
+        ZStack(alignment: .bottom) {
+            GeometryReader { geo in
+                ScrollView {
+                    ideaScrollContent
+                        .padding(.bottom, onAddToDrawer != nil ? 130 : 0)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+
+            if onAddToDrawer != nil {
+                bottomAddBar
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("Idea")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(onBackToDrawer != nil || onAddToDrawer != nil)
         .toolbar {
-            if cameFromSynthesis, let onViewLibrary {
+            if let onBackToDrawer, onAddToDrawer == nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onBackToDrawer) {
+                        Label("Back", systemImage: "chevron.left")
+                    }
+                    .accessibilityLabel("Back")
+                }
+            } else if cameFromSynthesis, let onViewLibrary, onAddToDrawer == nil {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Ideas", action: onViewLibrary)
                 }
@@ -257,6 +277,36 @@ struct IdeaDetailView: View {
         // Guided Prompts and Continue by voice are Out for V1.
         // Section hidden until those features are in scope.
         EmptyView()
+    }
+
+    private var bottomAddBar: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    Color(uiColor: .systemBackground).opacity(0.8),
+                    Color(uiColor: .systemBackground)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 34)
+
+            Button(action: performAddToDrawer) {
+                Text("Add to Ideas")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(Color.accentColor)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+            .background(Color(uiColor: .systemBackground))
+        }
     }
 }
 

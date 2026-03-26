@@ -18,9 +18,29 @@ enum StandardEdgeSwipe {
         static let tinyTranslation: CGFloat = 2
     }
 
+    enum BackDropMetrics {
+        static let preInsertShiftMs: UInt64 = 140
+        static let targetAcquireDelayMs: UInt64 = 80
+        static let travelDurationMs: UInt64 = 460
+        static let rowPulseDurationMs: UInt64 = 520
+        static let preInsertShiftYOffset: CGFloat = 18
+    }
+
     /// Spring used when snapping drawer or interactive pop.
     static var snapAnimation: Animation {
         .spring(response: 0.34, dampingFraction: 0.82)
+    }
+
+    static var backDropAnimation: Animation {
+        .easeIn(duration: 0.46)
+    }
+
+    static var backDropReducedMotionAnimation: Animation {
+        .easeOut(duration: 0.2)
+    }
+
+    static var backDropRowPulseAnimation: Animation {
+        .spring(response: 0.28, dampingFraction: 0.7)
     }
 
     /// Drawer offset lives in `[-W, 0]`: `0` = drawer covering, `-W` = showing home.

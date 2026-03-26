@@ -10,6 +10,9 @@ struct DrawerView: View {
     @State private var searchText = ""
     var onClose: () -> Void
     var onSelectIdea: (IdeaProject) -> Void
+    var highlightedProjectID: UUID? = nil
+    var preparingIncomingInsert = false
+    var onTopRowFrameChange: (CGRect?) -> Void = { _ in }
 
     private var filteredProjects: [IdeaProject] {
         let trimmed = searchText.trimmingCharacters(in: .whitespaces)
@@ -79,7 +82,7 @@ struct DrawerView: View {
                 .padding(.vertical, 40)
             } else {
                 List {
-                    ForEach(filteredProjects) { project in
+                    ForEach(Array(filteredProjects.enumerated()), id: \.element.id) { index, project in
                         Button {
                             onSelectIdea(project)
                         } label: {
@@ -96,6 +99,28 @@ struct DrawerView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .offset(y: preparingIncomingInsert ? StandardEdgeSwipe.BackDropMetrics.preInsertShiftYOffset : 0)
+                            .scaleEffect(highlightedProjectID == project.id ? 1.02 : 1)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(Color.accentColor.opacity(highlightedProjectID == project.id ? 0.14 : 0))
+                            )
+                            .animation(StandardEdgeSwipe.backDropRowPulseAnimation, value: highlightedProjectID == project.id)
+                            .animation(StandardEdgeSwipe.backDropReducedMotionAnimation, value: preparingIncomingInsert)
+                            .background(
+                                Group {
+                                    if index == 0 {
+                                        GeometryReader { geo in
+                                            Color.clear
+                                                .preference(
+                                                    key: DrawerTopRowFramePreferenceKey.self,
+                                                    value: geo.frame(in: .global)
+                                                )
+                                        }
+                                    }
+                                }
+                            )
                         }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -108,6 +133,9 @@ struct DrawerView: View {
                     }
                 }
                 .listStyle(.plain)
+                .onPreferenceChange(DrawerTopRowFramePreferenceKey.self) { newFrame in
+                    onTopRowFrameChange(newFrame)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -125,6 +153,18 @@ struct DrawerView: View {
         } message: {
             Text("We couldn't delete this idea. Please try again.")
         }
+        .onChange(of: filteredProjects.first?.id) { _, _ in
+            if filteredProjects.isEmpty {
+                onTopRowFrameChange(nil)
+            }
+        }
+    }
+}
+
+private struct DrawerTopRowFramePreferenceKey: PreferenceKey {
+    static var defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        value = nextValue() ?? value
     }
 }
 

@@ -22,12 +22,14 @@ private enum DrawerEdgeSwipeKind {
 struct HomeView: View {
     @EnvironmentObject private var ideaStore: IdeaStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Horizontal offset of the drawer: `0` = fully open, `-width` = fully off-screen (home visible).
     @State private var drawerOffset: CGFloat = -UIScreen.main.bounds.width
     /// Captures `drawerOffset` at gesture start for interactive dragging.
     @State private var drawerDragAnchor: CGFloat?
     /// Latest container width (for callbacks outside `GeometryReader`).
     @State private var layoutWidth: CGFloat = UIScreen.main.bounds.width
+    @State private var layoutHeight: CGFloat = UIScreen.main.bounds.height
     @State private var showInterruptedAlert = false
     @State private var cameFromSynthesisForDetail = true
     @State private var isProcessingTap = false
@@ -44,7 +46,16 @@ struct HomeView: View {
     /// Once true, the finger started a horizontal back-swipe; we keep tracking width even if the stroke ends diagonal (avoids double-swipe).
     @State private var libraryEdgeGestureLockedHorizontal = false
     @State private var libraryOverlayDismissTask: Task<Void, Never>?
+    @State private var backDropTask: Task<Void, Never>?
     @State private var draftPersistenceTask: Task<Void, Never>?
+    @State private var topDrawerRowFrame: CGRect?
+    @State private var backDropProject: IdeaProject?
+    @State private var backDropFromFrame: CGRect = .zero
+    @State private var backDropToFrame: CGRect = .zero
+    @State private var backDropProgress: CGFloat = 0
+    @State private var backDropInFlight = false
+    @State private var preparingIncomingInsert = false
+    @State private var drawerArrivalHighlightID: UUID?
     @StateObject private var speechManager = SpeechRecognitionManager()
 
     /// Dismisses library overlay (shell); drawer stays open (`drawerOffset` unchanged).
@@ -57,19 +68,24 @@ struct HomeView: View {
         }
     }
 
-    /// Pops synthesis detail (`NavigationLink`) and opens drawer; does not use `libraryOverlayProject`.
-    /// Clearing `synthesizedProject` happens in the link’s `onDisappear`.
-    private var dismissDetailAndOpenLibrary: () -> Void {
-        {
-            let fromSynthesis = cameFromSynthesisForDetail
-            if fromSynthesis {
-                withAnimation(StandardEdgeSwipe.snapAnimation) {
-                    drawerOffset = 0
-                }
-            }
-            navigateToDetail = false
+    private func addDraftProjectToDrawer(_ project: IdeaProject) {
+        if !ideaStore.projects.contains(where: { $0.id == project.id }) {
+            ideaStore.insertProjectAtTop(project)
+        }
+        navigateToDetail = false
+        withAnimation(StandardEdgeSwipe.snapAnimation) {
+            drawerOffset = 0
             libraryDetailSlide = 0
         }
+    }
+
+    private func fallbackTopRowFrame(width W: CGFloat) -> CGRect {
+        CGRect(
+            x: 16,
+            y: 124,
+            width: max(220, W - 32),
+            height: 78
+        )
     }
 
     /// Resets only shell/navigation state so a fresh launch lands on Home.
@@ -84,6 +100,13 @@ struct HomeView: View {
         libraryDetailSlide = 0
         libraryDetailDragAnchor = nil
         libraryEdgeGestureLockedHorizontal = false
+        backDropTask?.cancel()
+        backDropTask = nil
+        backDropProject = nil
+        backDropProgress = 0
+        backDropInFlight = false
+        preparingIncomingInsert = false
+        drawerArrivalHighlightID = nil
         drawerDragAnchor = nil
         drawerOffset = -W
     }
@@ -136,13 +159,15 @@ struct HomeView: View {
                         project: project,
                         cameFromSynthesis: false,
                         onViewLibrary: nil,
-                        onBackToDrawer: dismissLibraryOverlay
+                        onBackToDrawer: dismissLibraryOverlay,
+                        onAddToDrawer: nil
                     )
                     .environmentObject(ideaStore)
                     .frame(width: W, height: geometry.size.height)
                     .offset(x: libraryDetailSlide)
                     .zIndex(2)
                 }
+
             }
             // Edge gestures must stay on **fixed** screen space. Open was on `mainContent` (ok); close was on
             // the sliding `DrawerView`, so drag math used a moving frame and felt tighter than opening.
@@ -160,6 +185,7 @@ struct HomeView: View {
             }
             .onAppear {
                 layoutWidth = W
+                layoutHeight = geometry.size.height
                 applyInitialHomeShellIfNeeded(width: W)
                 drawerOffset = min(0, max(-W, drawerOffset))
             }
@@ -168,6 +194,9 @@ struct HomeView: View {
                 applyInitialHomeShellIfNeeded(width: newW)
                 drawerOffset = min(0, max(-newW, drawerOffset))
                 libraryDetailSlide = min(newW, max(0, libraryDetailSlide))
+            }
+            .onChange(of: geometry.size.height) { _, newH in
+                layoutHeight = newH
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -186,6 +215,11 @@ struct HomeView: View {
         }
         .task {
             restoreDraftIfAvailable()
+        }
+        .onDisappear {
+            backDropTask?.cancel()
+            backDropTask = nil
+            preparingIncomingInsert = false
         }
         .alert("Recording Interrupted", isPresented: $showInterruptedAlert) {
             Button("Resume") {
@@ -206,8 +240,9 @@ struct HomeView: View {
                             IdeaDetailView(
                                 project: project,
                                 cameFromSynthesis: true,
-                                onViewLibrary: dismissDetailAndOpenLibrary,
-                                onBackToDrawer: nil
+                                onViewLibrary: nil,
+                                onBackToDrawer: nil,
+                                onAddToDrawer: { addDraftProjectToDrawer(project) }
                             )
                             .environmentObject(ideaStore)
                         }
@@ -356,6 +391,37 @@ struct HomeView: View {
         }
     }
 
+    private func backDropLayer(project: IdeaProject) -> some View {
+        let clamped = min(1, max(0, backDropProgress))
+        let x = backDropFromFrame.minX + (backDropToFrame.minX - backDropFromFrame.minX) * clamped
+        let y = backDropFromFrame.minY + (backDropToFrame.minY - backDropFromFrame.minY) * clamped
+        let width = backDropFromFrame.width + (backDropToFrame.width - backDropFromFrame.width) * clamped
+        let height = backDropFromFrame.height + (backDropToFrame.height - backDropFromFrame.height) * clamped
+        let corner = 20 + (12 - 20) * clamped
+
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(project.title)
+                .font(clamped > 0.55 ? .headline : .title3.weight(.semibold))
+                .lineLimit(2)
+                .foregroundStyle(.primary)
+            Text(project.summary)
+                .font(clamped > 0.55 ? .subheadline : .body)
+                .lineLimit(clamped > 0.55 ? 2 : 8)
+                .foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .frame(width: width, height: max(56, height), alignment: .topLeading)
+        .background(Color(uiColor: .secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: corner))
+        .overlay(
+            RoundedRectangle(cornerRadius: corner)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.08), radius: 12, x: 0, y: 7)
+        .position(x: x + width / 2, y: y + max(56, height) / 2)
+        .opacity(reduceMotion ? (1 - clamped) : 1)
+    }
+
     private var mainContent: some View {
         VStack(spacing: 0) {
             HStack {
@@ -399,7 +465,6 @@ struct HomeView: View {
     }
 
     private var orbVisualState: OrbVisualState {
-        if isSynthesizing { return .synthesizing }
         if speechManager.isRecording { return .listening }
         return .idle
     }
@@ -450,7 +515,7 @@ struct HomeView: View {
     private var tappableRecordingRegion: some View {
         ZStack {
             VStack(spacing: 24) {
-                OrbView(state: orbVisualState)
+                OrbView(state: orbVisualState, voiceLevel: speechManager.voiceLevel)
 
                 VStack(spacing: 8) {
                     if let error = speechManager.errorMessage {
@@ -554,7 +619,7 @@ struct HomeView: View {
 
         do {
             let result = try await SynthesisService.synthesize(transcript: transcript)
-            let project = ideaStore.addProject(fromSynthesisResult: result)
+            let project = ideaStore.makeProject(fromSynthesisResult: result)
             synthesizedProject = project
             cameFromSynthesisForDetail = true
             discardTranscriptDraft()
@@ -568,7 +633,7 @@ struct HomeView: View {
 
     private func saveRawNotesAndNavigate() {
         let transcript = speechManager.transcript
-        let project = ideaStore.addProjectFromRawNotes(transcript: transcript)
+        let project = ideaStore.makeProjectFromRawNotes(transcript: transcript)
         synthesizedProject = project
         cameFromSynthesisForDetail = true
         synthesisError = nil
