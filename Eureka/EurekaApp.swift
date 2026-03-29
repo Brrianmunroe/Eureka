@@ -9,9 +9,14 @@ import SwiftUI
 
 @main
 struct EurekaApp: App {
+    init() {
+        EurekaTypography.configureNavigationBarAppearance()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .tint(EurekaSemanticColor.actionPrimary)
         }
     }
 }

@@ -8,7 +8,7 @@ North Star document for building Eureka. Work linearly—plan once, build forwar
 
 **Current focus:** Stability and functional testing — verify flows, fix bugs and hiccups. **Do not start UI polish until this pass is solid.**
 
-**Recent:** Added Idea Drawer back-drop interaction in the shell flow: Back from idea detail now opens the drawer and animates a contract/drop handoff into the top row, with a row arrival pulse and Reduce Motion fallback. Also fixed library edge-back gesture ordering (`libraryOverlayProject` checked before drawer strip) so back-swipe reveals the open drawer reliably.
+**Recent:** Synthesis expand transition: slide commit reports the white thumb’s global `CGRect` (`EurekaSlideAction.onComplete`); `HomeView.synthesisExpandChrome` lerps that rect to full-screen neutral 100 (spring, Reduce Motion = jump), shows `ProgressView` + synthesizing copy, then fades out and pushes `IdeaDetailView`; `synthesisSessionID` drops stale completions; discard clears overlay. Earlier: `EurekaSlideAction` expanding fill (91pt → track), Figma arrow glyph, tokens `slideActionMinFillWidth` / `slideActionDesignOuterWidth`, Raleway `bodyMedium`, design-system component parity, drawer back-drop handoff, library edge-back ordering fix.
 
 **Next after that:** UI polish (Phase 5), then final validation (Phase 6), then pre-launch error copy (Phase 7).
 

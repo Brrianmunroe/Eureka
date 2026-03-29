@@ -13,6 +13,12 @@ struct DrawerView: View {
     var highlightedProjectID: UUID? = nil
     var preparingIncomingInsert = false
     var onTopRowFrameChange: (CGRect?) -> Void = { _ in }
+    private let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
+        formatter.timeStyle = .none
+        return formatter
+    }()
 
     private var filteredProjects: [IdeaProject] {
         let trimmed = searchText.trimmingCharacters(in: .whitespaces)
@@ -27,30 +33,29 @@ struct DrawerView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Ideas")
-                    .font(.headline)
+                    .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
                 Spacer()
-                Button(action: onClose) {
-                    Image(systemName: "chevron.right")
-                        .font(.title2)
-                }
-                .padding()
+                EurekaIconButton(
+                    systemImage: "chevron.right",
+                    accessibilityLabel: "Close ideas drawer",
+                    action: onClose
+                )
+                .padding(.trailing, 8)
             }
             .padding(.vertical, 8)
 
-            TextField("Search", text: $searchText)
-                .textFieldStyle(.roundedBorder)
+            EurekaSearchField(text: $searchText)
                 .padding(.horizontal)
 
             if let loadError = ideaStore.loadError {
                 VStack(alignment: .center, spacing: 12) {
                     Text(loadError)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                         .multilineTextAlignment(.center)
                     Button("Retry") {
                         ideaStore.retryLoad()
                     }
-                    .font(.subheadline)
+                    .font(EurekaTypography.body.font)
                     .foregroundStyle(Color.accentColor)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -58,10 +63,9 @@ struct DrawerView: View {
             } else if ideaStore.projects.isEmpty {
                 VStack(alignment: .center, spacing: 8) {
                     Text("No ideas yet")
-                        .font(.headline)
+                        .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
                     Text("Start a new idea from the Home screen.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -69,13 +73,12 @@ struct DrawerView: View {
             } else if !searchText.trimmingCharacters(in: .whitespaces).isEmpty && filteredProjects.isEmpty {
                 VStack(alignment: .center, spacing: 12) {
                     Text("No ideas match your search. Try different keywords.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                         .multilineTextAlignment(.center)
                     Button("Clear search") {
                         searchText = ""
                     }
-                    .font(.subheadline)
+                    .font(EurekaTypography.body.font)
                     .foregroundStyle(Color.accentColor)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -83,46 +86,36 @@ struct DrawerView: View {
             } else {
                 List {
                     ForEach(Array(filteredProjects.enumerated()), id: \.element.id) { index, project in
-                        Button {
-                            onSelectIdea(project)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(project.title)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                Text(project.summary)
-                                    .font(.subheadline)
-                                    .lineLimit(2)
-                                    .foregroundStyle(.secondary)
-                                Text(project.lastUpdated, style: .relative)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                        EurekaListRow(
+                            title: project.title,
+                            summary: project.summary,
+                            dateText: dateFormatter.string(from: project.lastUpdated),
+                            isPressed: highlightedProjectID == project.id,
+                            action: {
+                                onSelectIdea(project)
                             }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .offset(y: preparingIncomingInsert ? StandardEdgeSwipe.BackDropMetrics.preInsertShiftYOffset : 0)
-                            .scaleEffect(highlightedProjectID == project.id ? 1.02 : 1)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(Color.accentColor.opacity(highlightedProjectID == project.id ? 0.14 : 0))
-                            )
-                            .animation(StandardEdgeSwipe.backDropRowPulseAnimation, value: highlightedProjectID == project.id)
-                            .animation(StandardEdgeSwipe.backDropReducedMotionAnimation, value: preparingIncomingInsert)
-                            .background(
-                                Group {
-                                    if index == 0 {
-                                        GeometryReader { geo in
-                                            Color.clear
-                                                .preference(
-                                                    key: DrawerTopRowFramePreferenceKey.self,
-                                                    value: geo.frame(in: .global)
-                                                )
-                                        }
+                        )
+                        .offset(y: preparingIncomingInsert ? StandardEdgeSwipe.BackDropMetrics.preInsertShiftYOffset : 0)
+                        .scaleEffect(highlightedProjectID == project.id ? 1.02 : 1)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(Color.accentColor.opacity(highlightedProjectID == project.id ? 0.14 : 0))
+                        )
+                        .animation(StandardEdgeSwipe.backDropRowPulseAnimation, value: highlightedProjectID == project.id)
+                        .animation(StandardEdgeSwipe.backDropReducedMotionAnimation, value: preparingIncomingInsert)
+                        .background(
+                            Group {
+                                if index == 0 {
+                                    GeometryReader { geo in
+                                        Color.clear
+                                            .preference(
+                                                key: DrawerTopRowFramePreferenceKey.self,
+                                                value: geo.frame(in: .global)
+                                            )
                                     }
                                 }
-                            )
-                        }
-                        .buttonStyle(.plain)
+                            }
+                        )
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 ideaStore.deleteProject(project)
@@ -130,6 +123,8 @@ struct DrawerView: View {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(.plain)

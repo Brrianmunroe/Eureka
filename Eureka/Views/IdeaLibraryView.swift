@@ -9,10 +9,9 @@ struct IdeaLibraryView: View {
                 Section {
                     VStack(alignment: .center, spacing: 8) {
                         Text("No ideas yet")
-                            .font(.headline)
+                            .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
                         Text("Start a new idea from the Home screen.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -27,14 +26,12 @@ struct IdeaLibraryView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(project.title)
-                                    .font(.headline)
+                                    .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.textPrimary)
                                 Text(project.summary)
-                                    .font(.subheadline)
+                                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                                     .lineLimit(2)
-                                    .foregroundStyle(.secondary)
                                 Text(project.lastUpdated, style: .relative)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textSecondary)
                             }
                             .padding(.vertical, 4)
                         }

@@ -34,6 +34,12 @@ struct HomeView: View {
     @State private var cameFromSynthesisForDetail = true
     @State private var isProcessingTap = false
     @State private var isSynthesizing = false
+    /// Invalidates in-flight synthesis when shell resets or a new slide commit starts.
+    @State private var synthesisSessionID = UUID()
+    @State private var synthesisExpandActive = false
+    @State private var synthesisExpandFromFrame: CGRect = .zero
+    @State private var synthesisExpandProgress: CGFloat = 0
+    @State private var synthesisExpandContentOpacity: CGFloat = 1
     @State private var synthesisError: String?
     @State private var synthesizedProject: IdeaProject?
     @State private var navigateToDetail = false
@@ -57,6 +63,7 @@ struct HomeView: View {
     @State private var preparingIncomingInsert = false
     @State private var drawerArrivalHighlightID: UUID?
     @StateObject private var speechManager = SpeechRecognitionManager()
+    @State private var dismissedSpeechRecognitionUnavailable = false
 
     /// Dismisses library overlay (shell); drawer stays open (`drawerOffset` unchanged).
     private var dismissLibraryOverlay: () -> Void {
@@ -109,6 +116,12 @@ struct HomeView: View {
         drawerArrivalHighlightID = nil
         drawerDragAnchor = nil
         drawerOffset = -W
+        synthesisSessionID = UUID()
+        synthesisExpandActive = false
+        synthesisExpandProgress = 0
+        synthesisExpandContentOpacity = 1
+        synthesisExpandFromFrame = .zero
+        isSynthesizing = false
     }
 
     /// Applies the one-time cold-launch shell reset only after layout width is valid.
@@ -181,6 +194,15 @@ struct HomeView: View {
             .overlay(alignment: .trailing) {
                 if drawerOffset > -W + 1, libraryOverlayProject == nil {
                     drawerEdgeSwipeStrip(kind: .closeToHome, width: W)
+                }
+            }
+            .overlay {
+                if synthesisExpandActive {
+                    GeometryReader { geo in
+                        synthesisExpandChrome(fullGlobal: geo.frame(in: .global))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea(.all)
                 }
             }
             .onAppear {
@@ -401,13 +423,11 @@ struct HomeView: View {
 
         return VStack(alignment: .leading, spacing: 6) {
             Text(project.title)
-                .font(clamped > 0.55 ? .headline : .title3.weight(.semibold))
+                .eurekaText(clamped > 0.55 ? EurekaTypography.header02 : EurekaTypography.header03, color: EurekaSemanticColor.textPrimary)
                 .lineLimit(2)
-                .foregroundStyle(.primary)
             Text(project.summary)
-                .font(clamped > 0.55 ? .subheadline : .body)
+                .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                 .lineLimit(clamped > 0.55 ? 2 : 8)
-                .foregroundStyle(.secondary)
         }
         .padding(14)
         .frame(width: width, height: max(56, height), alignment: .topLeading)
@@ -422,51 +442,229 @@ struct HomeView: View {
         .opacity(reduceMotion ? (1 - clamped) : 1)
     }
 
-    private var mainContent: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button(action: {
-                    withAnimation(StandardEdgeSwipe.snapAnimation) {
-                        drawerOffset = 0
-                    }
-                }) {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.title2)
-                }
-                .padding()
-                Spacer()
-                if !speechManager.transcript.isEmpty {
-                    Button(action: {
-                        discardTranscriptDraft()
-                        synthesisError = nil
-                    }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding()
-                }
+    private static let synthesisExpandAnimationDuration: TimeInterval = 0.45
+
+    /// Full-screen shell: white thumb lerps to `fullGlobal` (like `backDropLayer`), then loading placeholder until synthesis finishes.
+    private func synthesisExpandChrome(fullGlobal: CGRect) -> some View {
+        let fromRaw = synthesisExpandFromFrame
+        let from: CGRect = (fromRaw.width > 1 && fromRaw.height > 1) ? fromRaw : Self.fallbackSynthesisThumbGlobalFrame()
+        let p = min(1, max(0, synthesisExpandProgress))
+        let x = from.minX + (fullGlobal.minX - from.minX) * p
+        let y = from.minY + (fullGlobal.minY - from.minY) * p
+        let w = from.width + (fullGlobal.width - from.width) * p
+        let h = from.height + (fullGlobal.height - from.height) * p
+        let startCorner = min(from.width, from.height) / 2
+        let corner = startCorner * (1 - p)
+        let loadingReveal = Double(min(1, max(0, (p - 0.2) / 0.55)))
+        let shadowFalloff = 1 - p
+        let expandShadowOpacity = 0.04 + shadowFalloff * 0.08
+        let expandShadowRadius: CGFloat = 2 + shadowFalloff * 6
+        let expandShadowY: CGFloat = 2 + shadowFalloff * 5
+
+        return ZStack {
+            EurekaColor.neutral600.opacity(0.3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea(.all)
+
+            RoundedRectangle(cornerRadius: corner)
+                .fill(EurekaColor.neutral100)
+                .frame(width: w, height: h)
+                .shadow(color: .black.opacity(expandShadowOpacity), radius: expandShadowRadius, x: 0, y: expandShadowY)
+                .position(x: x + w / 2, y: y + h / 2)
+
+            VStack(spacing: EurekaSpacing.sm) {
+                ProgressView()
+                Text("Synthesizing your idea…")
+                    .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textSecondary)
+                    .multilineTextAlignment(.center)
             }
-
-            Spacer(minLength: 0)
-
-            tappableRecordingRegion
-
-            Spacer(minLength: 0)
-
-            bottomSection
+            .opacity(loadingReveal)
+            .allowsHitTesting(false)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .systemBackground))
-        .animation(.easeInOut(duration: 0.25), value: speechManager.isRecording)
+        .ignoresSafeArea(.all)
+        .opacity(synthesisExpandContentOpacity)
+        .allowsHitTesting(true)
+        .onAppear {
+            if reduceMotion {
+                synthesisExpandProgress = 1
+            } else {
+                withAnimation(.easeInOut(duration: Self.synthesisExpandAnimationDuration)) {
+                    synthesisExpandProgress = 1
+                }
+            }
+        }
+    }
+
+    private static func fallbackSynthesisThumbGlobalFrame() -> CGRect {
+        let b = UIScreen.main.bounds
+        let trackInset = EurekaSpacing.xxs
+        let thumbH = EurekaSize.sliderHeight - trackInset * 2
+        let thumbW = EurekaSize.slideActionMinFillWidth
+        let horizontalPadding: CGFloat = 24
+        let x = horizontalPadding + trackInset
+        let y = b.height - 100 - EurekaSize.sliderHeight + trackInset
+        return CGRect(x: x, y: y, width: thumbW, height: thumbH)
+    }
+
+    private var mainContent: some View {
+        ZStack {
+            EurekaColor.neutral100
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // Full-screen geometry so the hero stays centered; top/bottom chrome are overlays (no vertical reflow).
+            tappableRecordingRegion
+
+            VStack(spacing: 0) {
+                homeTopChrome
+
+                Spacer()
+                    .allowsHitTesting(false)
+
+                bottomSection
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if showsHomeTapHint {
+                VStack {
+                    Spacer()
+                    Text(homeTapHintTitle)
+                        .font(EurekaTypography.label.font)
+                        .lineSpacing(EurekaTypography.label.lineSpacing)
+                        .foregroundStyle(EurekaSemanticColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, Self.homeTapHintBottomPadding)
+                        .allowsHitTesting(false)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.25), value: speechManager.transcript.isEmpty)
         .animation(.easeInOut(duration: 0.25), value: isSynthesizing)
         .animation(.easeInOut(duration: 0.25), value: synthesisError != nil)
     }
 
+    /// Drawer + fixed trailing slot so the discard control does not move the bar when it appears.
+    @ViewBuilder
+    private var homeTopChrome: some View {
+        HStack(alignment: .center) {
+            EurekaIconButton(
+                systemImage: "line.3.horizontal",
+                accessibilityLabel: "Open ideas drawer",
+                action: {
+                    withAnimation(StandardEdgeSwipe.snapAnimation) {
+                        drawerOffset = 0
+                    }
+                }
+            )
+            .padding(.leading, 8)
+
+            Spacer()
+
+            ZStack {
+                Color.clear
+                    .frame(width: EurekaSize.touchTarget, height: EurekaSize.touchTarget)
+                if !speechManager.transcript.isEmpty {
+                    EurekaIconButton(
+                        systemImage: "xmark.circle.fill",
+                        accessibilityLabel: "Discard draft",
+                        action: {
+                            synthesisSessionID = UUID()
+                            resetSynthesisExpandUI()
+                            isSynthesizing = false
+                            discardTranscriptDraft()
+                            synthesisError = nil
+                        }
+                    )
+                }
+            }
+            .padding(.trailing, 8)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private var orbVisualState: OrbVisualState {
         if speechManager.isRecording { return .listening }
         return .idle
+    }
+
+    /// Fixed hero column: orb + `homeHeroOrbTranscriptGap` + transcript band, centered in the recording area.
+    private static let homeHeroWidth: CGFloat = 273
+    /// Total column height; listening orb is capped via `homeListeningOrbDiameter` so orb + gap + transcript card fit.
+    private static let homeHeroHeight: CGFloat = 350
+    /// Space between orb and transcript card (8pt).
+    private static let homeHeroOrbTranscriptGap: CGFloat = EurekaSpacing.sm
+
+    /// Square slot for the orb so scaling does not move the centered `homeHero` frame.
+    private var homeOrbLayoutSlot: CGFloat {
+        min(Self.homeHeroWidth, Self.homeHeroHeight - Self.homeHeroOrbTranscriptGap - homeTranscriptSlotScrollHeight)
+    }
+
+    /// Default listening orb is 250pt; capped so orb + `homeHeroOrbTranscriptGap` + transcript fits `homeHeroHeight` (350).
+    private var homeListeningOrbDiameter: CGFloat {
+        min(250, homeOrbLayoutSlot)
+    }
+
+    private var homeHasTranscriptContent: Bool {
+        !speechManager.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var homeNormalTranscriptVisible: Bool {
+        speechManager.isRecording || homeHasTranscriptContent
+    }
+
+    /// Visible viewport: three body lines + `EurekaSpacing.md` top and bottom inside the card.
+    private var homeTranscriptSlotScrollHeight: CGFloat {
+        EurekaTypography.body.lineHeight * 3 + EurekaSpacing.md * 2
+    }
+
+    private var homeTranscriptSlotShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: EurekaRadius.md)
+    }
+
+    @ViewBuilder
+    private func homeTranscriptSlotCardBackground() -> some View {
+        homeTranscriptSlotShape
+            .fill(EurekaColor.neutral100)
+            .overlay(
+                homeTranscriptSlotShape
+                    .stroke(EurekaColor.neutral200, lineWidth: EurekaStrokeWidth.xs)
+            )
+    }
+
+    private func scrollHomeTranscriptToBottom(proxy: ScrollViewProxy) {
+        if reduceMotion {
+            var t = Transaction()
+            t.animation = nil
+            withTransaction(t) {
+                proxy.scrollTo("homeTranscriptBottom", anchor: .bottom)
+            }
+        } else {
+            withAnimation(.easeOut(duration: 0.15)) {
+                proxy.scrollTo("homeTranscriptBottom", anchor: .bottom)
+            }
+        }
+    }
+
+    /// Centered record / stop / resume hint sits this far above the bottom of the screen.
+    private static let homeTapHintBottomPadding: CGFloat = 132
+
+    private var showsHomeTapHint: Bool {
+        speechManager.errorMessage == nil
+            && (speechManager.isSpeechRecognitionAvailable || dismissedSpeechRecognitionUnavailable)
+    }
+
+    private var homeTapHintTitle: String {
+        if speechManager.isRecording {
+            return "Tap screen to stop."
+        }
+        if !speechManager.transcript.isEmpty {
+            return "Tap screen to resume."
+        }
+        return "Tap screen to record."
     }
 
     /// Only permission-related copy tells the user to use Settings; don't show the button for generic recording errors.
@@ -480,111 +678,193 @@ struct HomeView: View {
         VStack(spacing: 8) {
             if let error = synthesisError {
                 Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                    .eurekaText(EurekaTypography.label, color: EurekaColor.error400)
                     .multilineTextAlignment(.center)
 
                 HStack(spacing: 12) {
                     Button("Retry") {
                         synthesisError = nil
                     }
-                    .font(.subheadline)
+                    .font(EurekaTypography.body.font)
                     .foregroundStyle(.secondary)
 
                     Button("Save raw notes anyway") {
                         saveRawNotesAndNavigate()
                     }
-                    .font(.subheadline)
+                    .font(EurekaTypography.body.font)
                     .foregroundStyle(Color.accentColor)
                 }
                 .padding(.top, 4)
-            } else if isSynthesizing {
+            } else if isSynthesizing, !synthesisExpandActive {
                 Text("Synthesizing your idea…")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else if !speechManager.isRecording && !speechManager.transcript.isEmpty {
-                SlideToSynthesizeView(onComplete: {
-                    Task { await synthesizeAndNavigate() }
-                })
+                    .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textSecondary)
+            } else if !speechManager.transcript.isEmpty {
+                // Fixed-height band so the hero does not jump when the slider appears (idle+transcript vs recording).
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: EurekaSpacing.xs + EurekaSize.sliderHeight)
+                    .overlay(alignment: .bottom) {
+                        if !speechManager.isRecording {
+                            EurekaSlideAction(title: "Slide to synthesize", onComplete: { thumbFrame in
+                                handleSlideSynthesizeCommit(thumbFrame: thumbFrame)
+                            })
+                            .transition(.opacity)
+                        }
+                    }
+                    .animation(.easeInOut(duration: 0.25), value: speechManager.isRecording)
             }
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 24)
+        .padding(.top, EurekaSpacing.sm)
+        .padding(.bottom, 20)
     }
 
-    private var tappableRecordingRegion: some View {
-        ZStack {
-            VStack(spacing: 24) {
-                OrbView(state: orbVisualState, voiceLevel: speechManager.voiceLevel)
+    @ViewBuilder
+    private var homeTranscriptSlot: some View {
+        let innerPad = EurekaSpacing.md
 
-                VStack(spacing: 8) {
-                    if let error = speechManager.errorMessage {
+        Group {
+            if let error = speechManager.errorMessage {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: EurekaSpacing.sm) {
+                        HStack {
+                            Spacer(minLength: 0)
+                            EurekaIconButton(
+                                systemImage: "xmark",
+                                accessibilityLabel: "Dismiss message",
+                                action: { speechManager.errorMessage = nil }
+                            )
+                        }
                         Text(error)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 24)
+                            .eurekaText(EurekaTypography.label, color: EurekaColor.error400)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         if speechErrorMentionsSettings {
                             Button("Open Settings") {
                                 if let url = URL(string: UIApplication.openSettingsURLString) {
                                     UIApplication.shared.open(url)
                                 }
                             }
-                            .font(.subheadline)
+                            .font(EurekaTypography.body.font)
                             .foregroundStyle(Color.accentColor)
-                            .padding(.top, 8)
                         }
-                    } else if !speechManager.isSpeechRecognitionAvailable {
-                        Text("Speech recognition isn't available on this device. Try a different device or check that your language is supported.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 24)
-                    } else {
-                        Text("Turn sparks into shippable ideas.\nStart a new idea by tapping the screen to record.")
-                            .font(.body)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 32)
+                        Button("Retry") {
+                            speechManager.errorMessage = nil
+                            Task { await handleTap() }
+                        }
+                        .font(EurekaTypography.body.font)
+                        .foregroundStyle(Color.accentColor)
                     }
-
-                    if !speechManager.transcript.isEmpty {
-                        ScrollView {
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(innerPad)
+                .frame(height: homeTranscriptSlotScrollHeight)
+                .background(homeTranscriptSlotCardBackground())
+            } else if !speechManager.isSpeechRecognitionAvailable && !dismissedSpeechRecognitionUnavailable {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: EurekaSpacing.sm) {
+                        HStack {
+                            Spacer(minLength: 0)
+                            EurekaIconButton(
+                                systemImage: "xmark",
+                                accessibilityLabel: "Dismiss message",
+                                action: { dismissedSpeechRecognitionUnavailable = true }
+                            )
+                        }
+                        Text("Speech recognition isn't available on this device. Try a different device or check that your language is supported.")
+                            .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textSecondary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(innerPad)
+                .frame(height: homeTranscriptSlotScrollHeight)
+                .background(homeTranscriptSlotCardBackground())
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        if !speechManager.transcript.isEmpty {
                             Text(speechManager.transcript)
-                                .font(.body)
-                                .foregroundStyle(.primary)
+                                .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textPrimary)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding()
-                                .background(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(Color(uiColor: .secondarySystemBackground))
-                                )
                         }
-                        .frame(maxHeight: 220)
-                        .padding(.horizontal, 24)
-                    }
 
-                    if speechManager.isRecording {
-                        Text("Tap screen to stop.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 4)
+                        Color.clear
+                            .frame(height: 1)
+                            .id("homeTranscriptBottom")
+                    }
+                    .padding(innerPad)
+                    .frame(height: homeTranscriptSlotScrollHeight)
+                    .background(homeTranscriptSlotCardBackground())
+                    .onChange(of: speechManager.transcript) { _, _ in
+                        guard speechManager.isRecording else { return }
+                        scrollHomeTranscriptToBottom(proxy: proxy)
+                    }
+                    .onChange(of: speechManager.isRecording) { _, isRec in
+                        if isRec {
+                            scrollHomeTranscriptToBottom(proxy: proxy)
+                        }
+                    }
+                    .onAppear {
+                        if speechManager.isRecording {
+                            scrollHomeTranscriptToBottom(proxy: proxy)
+                        }
                     }
                 }
+                .opacity(homeNormalTranscriptVisible ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: homeNormalTranscriptVisible)
+                .allowsHitTesting(homeNormalTranscriptVisible)
             }
-            .frame(maxWidth: .infinity)
-
-            Color.clear
-                .contentShape(Rectangle())
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onTapGesture {
-                    Task {
-                        await handleTap()
-                    }
-                }
         }
-        .frame(maxWidth: .infinity)
+        .animation(nil, value: speechManager.transcript)
+        .animation(nil, value: speechManager.errorMessage)
+    }
+
+    private var tappableRecordingRegion: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onTapGesture {
+                        Task { await handleTap() }
+                    }
+
+                VStack(spacing: Self.homeHeroOrbTranscriptGap) {
+                    ZStack {
+                        Color.clear
+                            .frame(width: homeOrbLayoutSlot, height: homeOrbLayoutSlot)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                Task { await handleTap() }
+                            }
+
+                        OrbView(
+                            state: orbVisualState,
+                            voiceLevel: speechManager.voiceLevel,
+                            layoutSlot: homeOrbLayoutSlot,
+                            idleOrbSize: 180,
+                            listeningOrbSize: homeListeningOrbDiameter
+                        )
+                        .allowsHitTesting(false)
+                    }
+                    .frame(width: Self.homeHeroWidth, height: homeOrbLayoutSlot)
+
+                    homeTranscriptSlot
+                        .frame(width: Self.homeHeroWidth)
+                }
+                .frame(width: Self.homeHeroWidth, height: Self.homeHeroHeight)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: speechManager.isSpeechRecognitionAvailable) { _, available in
+            if available {
+                dismissedSpeechRecognitionUnavailable = false
+            }
+        }
     }
 
     private func handleTap() async {
@@ -610,25 +890,71 @@ struct HomeView: View {
         }
     }
 
-    private func synthesizeAndNavigate() async {
+    private func handleSlideSynthesizeCommit(thumbFrame: CGRect) {
         guard !isSynthesizing else { return }
         synthesisError = nil
+        let useFrame = thumbFrame.width > 1 && thumbFrame.height > 1 ? thumbFrame : Self.fallbackSynthesisThumbGlobalFrame()
+        synthesisExpandFromFrame = useFrame
+        synthesisExpandActive = true
+        synthesisExpandContentOpacity = 1
+        synthesisExpandProgress = reduceMotion ? 1 : 0
+        synthesisSessionID = UUID()
+        let sessionID = synthesisSessionID
         isSynthesizing = true
+        Task {
+            await synthesizeForSession(sessionID: sessionID)
+        }
+    }
 
-        let transcript = speechManager.transcript
+    private func synthesizeForSession(sessionID: UUID) async {
+        let transcript = await MainActor.run { speechManager.transcript }
 
         do {
             let result = try await SynthesisService.synthesize(transcript: transcript)
-            let project = ideaStore.makeProject(fromSynthesisResult: result)
-            synthesizedProject = project
-            cameFromSynthesisForDetail = true
-            discardTranscriptDraft()
-            navigateToDetail = true
+            await MainActor.run {
+                guard synthesisSessionID == sessionID else { return }
+                let project = ideaStore.makeProject(fromSynthesisResult: result)
+                dismissSynthesisExpandThen {
+                    synthesizedProject = project
+                    cameFromSynthesisForDetail = true
+                    discardTranscriptDraft()
+                    navigateToDetail = true
+                    isSynthesizing = false
+                }
+            }
         } catch {
-            synthesisError = SynthesisService.userFacingMessage(for: error)
+            await MainActor.run {
+                guard synthesisSessionID == sessionID else { return }
+                synthesisError = SynthesisService.userFacingMessage(for: error)
+                dismissSynthesisExpandThen {
+                    isSynthesizing = false
+                }
+            }
         }
+    }
 
-        isSynthesizing = false
+    private func dismissSynthesisExpandThen(run body: @escaping () -> Void) {
+        let shouldFade = !reduceMotion
+        if shouldFade {
+            withAnimation(.easeOut(duration: 0.22)) {
+                synthesisExpandContentOpacity = 0
+            }
+        }
+        let nanos: UInt64 = shouldFade ? 240_000_000 : 0
+        Task { @MainActor in
+            if nanos > 0 {
+                try? await Task.sleep(nanoseconds: nanos)
+            }
+            resetSynthesisExpandUI()
+            body()
+        }
+    }
+
+    private func resetSynthesisExpandUI() {
+        synthesisExpandActive = false
+        synthesisExpandProgress = 0
+        synthesisExpandContentOpacity = 1
+        synthesisExpandFromFrame = .zero
     }
 
     private func saveRawNotesAndNavigate() {
@@ -672,78 +998,6 @@ struct HomeView: View {
         guard let text = DraftTranscriptStore.load(),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         speechManager.restoreDraft(text)
-    }
-}
-
-// MARK: - Slide to Synthesize
-
-private struct SlideToSynthesizeView: View {
-    let onComplete: () -> Void
-
-    @State private var dragOffset: CGFloat = 0
-    @State private var hasTriggered = false
-    @State private var sliderWidth: CGFloat = 300
-
-    private let sliderHeight: CGFloat = 44
-    private let threshold: CGFloat = 0.8
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            // Background pill
-            RoundedRectangle(cornerRadius: sliderHeight / 2)
-                .fill(Color(uiColor: .secondarySystemBackground))
-
-            // Progress fill
-            RoundedRectangle(cornerRadius: sliderHeight / 2)
-                .fill(Color.accentColor)
-                .frame(width: max(0, min(dragOffset, sliderWidth)))
-
-            // Label
-            Text("Slide to synthesize")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: sliderHeight)
-        .contentShape(Rectangle())
-        .background(
-            GeometryReader { geo in
-                Color.clear
-                    .preference(key: SliderWidthPreferenceKey.self, value: geo.size.width)
-            }
-        )
-        .onPreferenceChange(SliderWidthPreferenceKey.self) { width in
-            if width > 0 { sliderWidth = width }
-        }
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    guard !hasTriggered else { return }
-                    let effectiveWidth = max(sliderWidth, 100)
-                    dragOffset = max(0, min(value.translation.width, effectiveWidth))
-                    if dragOffset >= effectiveWidth * threshold {
-                        hasTriggered = true
-                        let generator = UIImpactFeedbackGenerator(style: .medium)
-                        generator.impactOccurred()
-                        onComplete()
-                    }
-                }
-                .onEnded { value in
-                    let effectiveWidth = max(sliderWidth, 100)
-                    if !hasTriggered && dragOffset < effectiveWidth * threshold {
-                        withAnimation(.easeOut(duration: 0.25)) {
-                            dragOffset = 0
-                        }
-                    }
-                }
-        )
-    }
-}
-
-private struct SliderWidthPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
     }
 }
 

@@ -17,32 +17,29 @@ struct StartExecutionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Your first move")
-                    .font(.title2)
-                    .bold()
+                    .eurekaText(EurekaTypography.header01, color: EurekaSemanticColor.textPrimary)
 
                 Text(currentProject.recommendedNextMove ?? "Define your first step")
-                    .font(.title3)
-                    .fontWeight(.medium)
+                    .eurekaText(EurekaTypography.bodyLead, color: EurekaSemanticColor.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
                     .background(Color.accentColor.opacity(0.12))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 Text("Focus on this one action. When you're done, come back and pick the next step from your game plan.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
+                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
 
                 if let steps = currentProject.gamePlanSteps, !steps.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Up next")
-                            .font(.headline)
+                            .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
                         ForEach(Array(steps.dropFirst().prefix(3).enumerated()), id: \.offset) { _, step in
                             HStack(spacing: 8) {
                                 Image(systemName: "circle")
-                                    .font(.caption)
+                                    .font(EurekaTypography.label.font)
                                     .foregroundStyle(.secondary)
                                 Text(step)
-                                    .font(.body)
+                                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textPrimary)
                             }
                         }
                     }

@@ -34,8 +34,7 @@ struct GuidedPromptsView: View {
             if let saveError {
                 Section {
                     Text(saveError)
-                        .foregroundStyle(.red)
-                        .font(.footnote)
+                        .eurekaText(EurekaTypography.label, color: EurekaColor.error400)
                 }
             }
 

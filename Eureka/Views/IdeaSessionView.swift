@@ -29,8 +29,7 @@ struct IdeaSessionView: View {
 
             if let error = synthesisError {
                 Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                    .eurekaText(EurekaTypography.label, color: EurekaColor.error400)
                     .padding(.horizontal, 24)
             }
 
@@ -49,7 +48,7 @@ struct IdeaSessionView: View {
             }
             Spacer()
             Text("New idea")
-                .font(.headline)
+                .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
             Spacer()
             Spacer().frame(width: 24)
         }
@@ -66,7 +65,8 @@ struct IdeaSessionView: View {
                     .foregroundStyle(speechManager.transcript.isEmpty ? .secondary : .primary)
             }
         }
-        .font(.body)
+        .font(EurekaTypography.body.font)
+        .lineSpacing(EurekaTypography.body.lineSpacing)
         .multilineTextAlignment(.center)
         .padding(.horizontal, 32)
     }
@@ -75,8 +75,7 @@ struct IdeaSessionView: View {
         VStack(spacing: 12) {
             Button(action: toggleRecording) {
                 Text(speechManager.isRecording ? "Stop" : "Record")
-                    .font(.headline)
-                    .foregroundStyle(.white)
+                    .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textInverse)
                     .frame(maxWidth: .infinity)
                     .frame(height: recordButtonHeight)
                     .background(speechManager.isRecording ? Color.red : Color.accentColor)
@@ -88,7 +87,8 @@ struct IdeaSessionView: View {
                 Task { await synthesize() }
             } label: {
                 Text("Finish & synthesize")
-                    .font(.headline)
+                    .font(EurekaTypography.bodySemibold.font)
+                    .lineSpacing(EurekaTypography.bodySemibold.lineSpacing)
                     .foregroundStyle(speechManager.transcript.isEmpty || isSynthesisActive ? Color.secondary : Color.accentColor)
                     .frame(maxWidth: .infinity)
                     .frame(height: recordButtonHeight)

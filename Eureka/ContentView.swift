@@ -12,6 +12,9 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            EurekaColor.neutral100
+                .ignoresSafeArea()
+
             NavigationStack {
                 HomeView()
                     .environmentObject(ideaStore)
@@ -20,18 +23,17 @@ struct ContentView: View {
             if let error = ideaStore.saveError {
                 VStack(spacing: 8) {
                     Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(.primary)
+                        .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textPrimary)
                         .multilineTextAlignment(.center)
-                    Button("Retry") {
+                    EurekaButton(title: "Retry", action: {
                         ideaStore.retrySave()
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(Color.accentColor)
+                    })
+                    .frame(maxWidth: 220)
                 }
                 .padding()
                 .frame(maxWidth: .infinity)
-                .background(Color(uiColor: .secondarySystemBackground))
+                .background(EurekaSemanticColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: EurekaRadius.md))
                 .padding(.horizontal)
                 .padding(.top, 8)
             }

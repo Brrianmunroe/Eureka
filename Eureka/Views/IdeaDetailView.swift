@@ -57,7 +57,7 @@ struct IdeaDetailView: View {
                     Spacer(minLength: 0)
 
                     Text("Idea")
-                        .font(.headline)
+                        .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
 
                     Spacer(minLength: 0)
 
@@ -118,8 +118,7 @@ struct IdeaDetailView: View {
     private var ideaScrollContent: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(currentProject.title)
-                .font(.title)
-                .bold()
+                .eurekaText(EurekaTypography.header01, color: EurekaSemanticColor.textPrimary)
 
             summarySection
             gamePlanSection
@@ -127,8 +126,7 @@ struct IdeaDetailView: View {
             transcriptAccordion
 
             Text("Last updated \(currentProject.lastUpdated.formatted(date: .abbreviated, time: .shortened))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textSecondary)
                 .padding(.top, 8)
 
             Divider()
@@ -143,17 +141,17 @@ struct IdeaDetailView: View {
     private var summarySection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Summary")
-                .font(.headline)
+                .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
             if let bullets = currentProject.summaryBullets, !bullets.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(bullets, id: \.self) { bullet in
                         Text(bullet)
-                            .font(.body)
+                            .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textPrimary)
                     }
                 }
             } else {
                 Text(currentProject.summary)
-                    .font(.body)
+                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textPrimary)
             }
         }
     }
@@ -163,15 +161,14 @@ struct IdeaDetailView: View {
         if let steps = currentProject.gamePlanSteps, !steps.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Game plan")
-                    .font(.headline)
+                    .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                         HStack(alignment: .top, spacing: 8) {
                             Text("\(index + 1).")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
+                                .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                             Text(step)
-                                .font(.body)
+                                .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textPrimary)
                         }
                     }
                 }
@@ -186,23 +183,19 @@ struct IdeaDetailView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             Text("Next move")
-                .font(.headline)
+                .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
 
             VStack(alignment: .leading, spacing: 12) {
                 if let scheduled = currentProject.scheduledPlan {
                     Text(scheduled)
-                        .font(.body)
-                        .fontWeight(.medium)
+                        .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.textPrimary)
                     Text("Your committed plan")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textSecondary)
                 } else {
                     Text(nextMove)
-                        .font(.body)
-                        .fontWeight(.medium)
+                        .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.textPrimary)
                     Text(reason)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                 }
 
                 HStack(spacing: 12) {
@@ -211,9 +204,7 @@ struct IdeaDetailView: View {
                             .environmentObject(ideaStore)
                     } label: {
                         Text("Start now")
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundStyle(.white)
+                            .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.textInverse)
                             .frame(maxWidth: .infinity)
                             .frame(height: 44)
                             .background(Color.accentColor)
@@ -228,9 +219,7 @@ struct IdeaDetailView: View {
                         showScheduleSheet = true
                     } label: {
                         Text("Schedule")
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundStyle(Color.accentColor)
+                            .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.actionPrimary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 44)
                             .background(Color.accentColor.opacity(0.12))
@@ -242,9 +231,7 @@ struct IdeaDetailView: View {
                         ideaStore.updateProjectActionState(currentProject, actionState: .saved_for_later)
                     } label: {
                         Text("Save for later")
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundStyle(.secondary)
+                            .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 44)
                             .background(Color(uiColor: .secondarySystemBackground))
@@ -264,12 +251,11 @@ struct IdeaDetailView: View {
     private var transcriptAccordion: some View {
         DisclosureGroup("Transcript") {
             Text(currentProject.rawTranscript)
-                .font(.body)
-                .foregroundStyle(.secondary)
+                .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)
         }
-        .font(.headline)
+        .font(EurekaTypography.header02.font)
     }
 
     @ViewBuilder
@@ -294,8 +280,7 @@ struct IdeaDetailView: View {
 
             Button(action: performAddToDrawer) {
                 Text("Add to Ideas")
-                    .font(.headline)
-                    .foregroundStyle(.white)
+                    .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textInverse)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
                     .background(Color.accentColor)
