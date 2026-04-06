@@ -46,8 +46,12 @@ struct ScheduleView: View {
                     .disabled(whenContext.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || actionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(EurekaSemanticColor.background)
             .navigationTitle("Schedule")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(EurekaSemanticColor.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {

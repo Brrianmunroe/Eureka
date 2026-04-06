@@ -211,4 +211,12 @@ final class IdeaStore: ObservableObject {
     func clearDeleteError() {
         deleteError = nil
     }
+
+    func clearSaveError() {
+        saveError = nil
+    }
+
+    func clearLoadError() {
+        loadError = nil
+    }
 }

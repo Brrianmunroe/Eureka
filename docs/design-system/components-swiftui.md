@@ -11,37 +11,34 @@ Use this as the source of truth when building reusable components.
 - **Radius:** use `EurekaRadius.round` for pills/circular controls.
 - **Stroke:** use `EurekaStrokeWidth.xs` for 0.5pt borders.
 
+### Typography text styles
+
+| Figma (example name) | Swift | Rule |
+|------------------------|-------|------|
+| Text - Header 03 | `EurekaTypography.header03` | Bree Serif; **same** size (16), weight (regular), and line height (24) as `EurekaTypography.body` — display family on body copy metrics. |
+
 ---
 
 ## `EurekaButton`
 
 - **Figma node:** `202:1558` (`Button`)
+- **Styles:** `primary` (default), `secondary` (outlined on `neutral100`)
 - **States:** `default`, `pressed`, `disabled`, `loading`
-- **Default size:** `height = 40`
-- **Layout:**
-  - Horizontal pill container
-  - Horizontal padding `32`
-  - Vertical padding `8`
-  - Centered label in normal states
-  - Loader icon in loading state
+- **Default size:** `height = 44` (`EurekaSpacing.xxl`); horizontal padding `32` (`EurekaSpacing.lg`)
+- **Layout:** pill (`EurekaRadius.round`); centered label; `16×16` loader in loading (tint `neutral100` on primary, `neutral600` on secondary)
 - **Token bindings:**
-  - Background default/pressed: `EurekaColor.neutral600` / `EurekaColor.neutral500`
-  - Label default: `EurekaColor.neutral100`
-  - Label disabled: `EurekaColor.neutral400`
+  - Primary: fill `neutral600` / pressed `neutral400` / disabled `neutral400` + `1pt` `neutral500` border; label `neutral100` except disabled `neutral500`
+  - Secondary: default/loading fill `neutral100` + `1pt` `neutral600` border + `neutral600` label; pressed fill `neutral400` + `neutral100` label; disabled same shell as primary disabled
   - Font: `EurekaTypography.body`
-- **SwiftUI API:**
-  - `title: String`
-  - `state: State`
-  - `role: Role` (for future expansion)
-  - `action: () -> Void`
+- **SwiftUI API:** `title`, `style`, `state`, `action`
 
 ## `EurekaLoaderIcon`
 
 - **Figma node:** `202:1569` (`Icon - Loader`)
 - **States:** `01`, `state2`, `state3`, `state4` (spinner frames)
-- **Default size:** `16x16`
-- **Implementation note:** use SwiftUI `ProgressView` with circular style and token color for V1.
-- **Token bindings:** `EurekaColor.neutral100`
+- **Default size:** `16×16` (`EurekaSize.iconMd`); no scale shrink — matches Figma slot
+- **Implementation note:** SwiftUI `ProgressView` circular + `.tint(...)` for V1 (Figma uses raster arc frames)
+- **Token bindings:** caller `tint` (`neutral100` on primary, `neutral600` on secondary)
 
 ---
 
@@ -68,8 +65,9 @@ Use this as the source of truth when building reusable components.
 
 - **Figma node:** `204:1622` (`Search Bar`)
 - **States:** `default`, `focused`, `filled`, `error`, `disabled`
-- **Default size:** `height = 40`, pill container
-- **Layout:** leading search icon + text content, horizontal padding `16`; default + empty centers icon and placeholder as a group; clip shape then stroke so the hairline border is not clipped
+- **Default size:** `height = 44` (`EurekaSpacing.xxl`), pill container; horizontal padding `16`, vertical `8` (`EurekaSpacing.sm`); icon–field gap `4` (`EurekaSpacing.xs`)
+- **Layout:** `HStack` vertical alignment `center`. **Default + empty (not focused):** icon and placeholder label are **centered** as a group (spacers + shrink-wrapped row). **Focused, filled, or error:** icon + field **leading**, animated when focus moves from idle. **Focused + empty:** custom placeholder **hidden**; insertion caret uses **`.tint`** (`EurekaColor.primary400`); typed text uses body + `textFilled`.
+- **Border:** `Capsule().fill` + `Capsule().strokeBorder(..., lineWidth: EurekaStrokeWidth.sm)` so the 1pt stroke is **inside** the pill (avoids clipped / uneven edges from `stroke` + `clipShape`).
 - **Token bindings:**
   - Background default/focused/filled: `EurekaColor.neutral100`
   - Background error: `EurekaColor.error100`
@@ -79,11 +77,13 @@ Use this as the source of truth when building reusable components.
   - Border error: `EurekaColor.error600`
   - Border disabled: `EurekaColor.neutral500`
   - Text default: `EurekaColor.neutral500`
-  - Placeholder while focused and empty: `EurekaColor.primary400` (`textFocused`)
+  - Placeholder (idle empty only): `EurekaColor.neutral500` (`textDefault`); not shown while focused and empty
   - Typed / filled text: `EurekaColor.neutral600` (`textFilled`)
   - Text error: `EurekaColor.error400`
   - Text disabled: `EurekaColor.neutral500`
   - Font: `EurekaTypography.body`
+  - Caret / accent: `EurekaColor.primary400` via `TextField` **`.tint`**
+  - Border width: `EurekaStrokeWidth.sm`
 - **SwiftUI API:**
   - `text: Binding<String>`
   - `placeholder: String`
@@ -97,17 +97,16 @@ Use this as the source of truth when building reusable components.
 
 - **Figma node:** `204:1658` (`List Row`)
 - **States:** `default`, `pressed`
-- **Default height:** ~`96` content-driven
-- **Layout:** title, summary, date/meta row with leading calendar icon; horizontal padding `16` to align with drawer search inset
+- **Default height:** content-driven
+- **Layout:** `16pt` gap between title and date row (`EurekaSpacing.md`); calendar icon `EurekaSize.iconSm` (`14`); horizontal padding `EurekaSpacing.md`; bottom hairline `EurekaStrokeWidth.xs` `neutral300`
 - **Token bindings:**
   - Background default/pressed: `EurekaColor.neutral100` / `EurekaColor.neutral200`
-  - Divider: `EurekaColor.neutral300` @ `0.5pt`
+  - Divider: `EurekaColor.neutral300` @ `EurekaStrokeWidth.xs`
   - Title text: `EurekaColor.neutral600`
-  - Summary/meta text: `EurekaColor.neutral500`
-  - Typography: `EurekaTypography.bodySemibold`, `EurekaTypography.body`, `EurekaTypography.label`
+  - Meta text: `EurekaColor.neutral500`
+  - Typography: `EurekaTypography.header03` (title), `EurekaTypography.label` (date)
 - **SwiftUI API:**
   - `title: String`
-  - `summary: String`
   - `dateText: String`
   - `isPressed: Bool`
   - `action: () -> Void`

@@ -2,7 +2,8 @@
 //  EurekaDesignSystem.swift
 //  Eureka
 //
-//  Design tokens generated from the provided Figma variables JSON.
+//  Design tokens: `02Alias.mode1` from Figma variables export (`tokens.json`) — last synced 2026-03-31.
+//  Colors, spacing (through xl), radii, strokes, and core typography match that alias collection.
 //
 
 import SwiftUI
@@ -15,7 +16,8 @@ enum EurekaColor {
     static let neutral300 = Color(hex: "#d9d9d9")
     static let neutral400 = Color(hex: "#a9a9a9")
     static let neutral500 = Color(hex: "#575757")
-    static let neutral600 = Color(hex: "#2d2d2d")
+    /// Primary brand ink (pure black).
+    static let neutral600 = Color(hex: "#000000")
 
     // MARK: - Alias primary
     static let primary100 = Color(hex: "#d6d3f9")
@@ -85,12 +87,19 @@ enum EurekaSemanticColor {
 
 enum EurekaSpacing {
     static let none: CGFloat = 0
+    /// Figma `01Brand` `scale2002`.
     static let xxs: CGFloat = 2
     static let xs: CGFloat = 4
     static let sm: CGFloat = 8
     static let md: CGFloat = 16
     static let lg: CGFloat = 32
     static let xl: CGFloat = 40
+    /// Figma `02Alias` `spacingXxl` (44) — minimum touch target; see `EurekaSize.touchTarget`.
+    static let xxl: CGFloat = 44
+    /// Extra padding below the status bar for app chrome and full-screen overlays (in addition to `safeAreaInsets.top`). Same as `sm`.
+    static let screenHeaderTopInset: CGFloat = sm
+    /// Full-screen synthesis result: padding above home indicator (in addition to `safeAreaInsets.bottom`). Same value as `xl` / `01Brand` `scale120040`.
+    static let synthesisResultBottom: CGFloat = 40
 }
 
 enum EurekaRadius {
@@ -111,10 +120,14 @@ enum EurekaStrokeWidth {
 
 enum EurekaSize {
     static let iconSm: CGFloat = 14
+    /// Figma `01Brand` `scale60016`.
     static let iconMd: CGFloat = 16
+    /// Figma `01Brand` `scale80024`.
     static let iconLg: CGFloat = 24
-    static let touchTarget: CGFloat = 44
+    /// Figma `02Alias` `spacingXxl` via `EurekaSpacing.xxl`.
+    static let touchTarget: CGFloat = EurekaSpacing.xxl
     static let controlHeight: CGFloat = 40
+    /// Figma `01Brand` `scale170060`.
     static let sliderHeight: CGFloat = 60
     /// Figma slide control: minimum white fill width (386 outer, 2pt inset → 382 inner track).
     static let slideActionMinFillWidth: CGFloat = 91
@@ -142,13 +155,13 @@ enum EurekaTypography {
     static let title = TypographyStyle(family: EurekaFontFamily.breeSerif, size: 48, weight: .regular, lineHeight: 48)
     static let header01 = TypographyStyle(family: EurekaFontFamily.breeSerif, size: 32, weight: .regular, lineHeight: 40)
     static let header02 = TypographyStyle(family: EurekaFontFamily.breeSerif, size: 20, weight: .regular, lineHeight: 28)
-    /// Slightly larger display title (e.g. hero card); Bree Serif has a single Regular master—weight is ignored at render time.
-    static let header03 = TypographyStyle(family: EurekaFontFamily.breeSerif, size: 24, weight: .regular, lineHeight: 30)
     static let body = TypographyStyle(family: EurekaFontFamily.raleway, size: 16, weight: .regular, lineHeight: 24)
-    /// Matches Figma slide-to-save label (Raleway Medium 16).
+    /// Figma Text - Header 03 (`font/font-style/header-three`) — Bree Serif at body scale (same size, weight, and line height as `body`).
+    static let header03 = TypographyStyle(family: EurekaFontFamily.breeSerif, size: 16, weight: .regular, lineHeight: 24)
+    /// App extension (Raleway Medium) — alias lists Body Regular / Semibold only.
     static let bodyMedium = TypographyStyle(family: EurekaFontFamily.raleway, size: 16, weight: .medium, lineHeight: 24)
     static let bodySemibold = TypographyStyle(family: EurekaFontFamily.raleway, size: 16, weight: .semibold, lineHeight: 24)
-    /// Prominent body (e.g. hero line where Figma used ~title3).
+    /// App extension — not in Figma `02Alias` text styles.
     static let bodyLead = TypographyStyle(family: EurekaFontFamily.raleway, size: 20, weight: .semibold, lineHeight: 28)
     static let label = TypographyStyle(family: EurekaFontFamily.raleway, size: 12, weight: .regular, lineHeight: 16)
     static let labelSemibold = TypographyStyle(family: EurekaFontFamily.raleway, size: 12, weight: .semibold, lineHeight: 16)
@@ -157,10 +170,18 @@ enum EurekaTypography {
 enum EurekaComponentColor {
     enum Button {
         static let backgroundDefault = EurekaColor.neutral600
-        static let backgroundPressed = EurekaColor.neutral500
-        static let backgroundDisabled = EurekaColor.neutral500
+        static let backgroundPressed = EurekaColor.neutral400
+        /// Figma Button disabled fill (`neutral400`).
+        static let backgroundDisabled = EurekaColor.neutral400
         static let textDefault = EurekaColor.neutral100
-        static let textDisabled = EurekaColor.neutral400
+        /// Figma disabled label (`neutral500`).
+        static let textDisabled = EurekaColor.neutral500
+        /// Figma disabled outline (`neutral500`, 1pt).
+        static let borderDisabled = EurekaColor.neutral500
+        /// Secondary / outlined default (Figma `Type=Secondary`).
+        static let secondaryBackground = EurekaColor.neutral100
+        static let secondaryBorder = EurekaColor.neutral600
+        static let secondaryText = EurekaColor.neutral600
     }
 
     enum IconButton {
@@ -178,9 +199,9 @@ enum EurekaComponentColor {
         static let backgroundFocused = EurekaColor.neutral100
         static let backgroundFilled = EurekaColor.neutral100
         static let backgroundError = EurekaColor.error100
-        static let backgroundDisabled = EurekaColor.neutral300
+        static let backgroundDisabled = EurekaColor.neutral400
 
-        static let borderDefault = EurekaColor.neutral200
+        static let borderDefault = EurekaColor.neutral600
         static let borderFocused = EurekaColor.neutral600
         static let borderFilled = EurekaColor.neutral600
         static let borderError = EurekaColor.error600
@@ -198,7 +219,6 @@ enum EurekaComponentColor {
         static let backgroundPressed = EurekaColor.neutral200
         static let border = EurekaColor.neutral300
         static let title = EurekaColor.neutral600
-        static let body = EurekaColor.neutral500
         static let meta = EurekaColor.neutral500
     }
 
@@ -269,18 +289,32 @@ struct TypographyStyle {
 
 extension EurekaTypography {
     /// Registers Bree Serif for standard and large navigation titles (call once at launch).
+    /// Uses opaque **neutral100** for bar and status-edge fill so it matches app surfaces; scrims and interactive tints still layer on top in SwiftUI.
     static func configureNavigationBarAppearance() {
         let breeInline = UIFont(name: "BreeSerif-Regular", size: 17) ?? .systemFont(ofSize: 17, weight: .semibold)
         let breeLarge = UIFont(name: "BreeSerif-Regular", size: 32) ?? .systemFont(ofSize: 32, weight: .bold)
+        let surface = UIColor(EurekaSemanticColor.background)
+
         let appearance = UINavigationBarAppearance()
-        appearance.configureWithDefaultBackground()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = surface
+        appearance.shadowColor = nil
+        appearance.shadowImage = UIImage()
         appearance.titleTextAttributes = [.font: breeInline]
         appearance.largeTitleTextAttributes = [.font: breeLarge]
+
         let nav = UINavigationBar.appearance()
         nav.standardAppearance = appearance
         nav.scrollEdgeAppearance = appearance
         nav.compactAppearance = appearance
         nav.compactScrollEdgeAppearance = appearance
+
+        let toolbarAppearance = UIToolbarAppearance()
+        toolbarAppearance.configureWithOpaqueBackground()
+        toolbarAppearance.backgroundColor = surface
+        let toolbar = UIToolbar.appearance()
+        toolbar.standardAppearance = toolbarAppearance
+        toolbar.scrollEdgeAppearance = toolbarAppearance
     }
 }
 

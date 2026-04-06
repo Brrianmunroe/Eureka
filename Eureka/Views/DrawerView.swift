@@ -4,15 +4,32 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct DrawerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var ideaStore: IdeaStore
-    @State private var searchText = ""
+    @Binding var searchText: String
     var onClose: () -> Void
     var onSelectIdea: (IdeaProject) -> Void
-    var highlightedProjectID: UUID? = nil
-    var preparingIncomingInsert = false
-    var onTopRowFrameChange: (CGRect?) -> Void = { _ in }
+    /// Hides a row without removing layout space (e.g. during add-to-drawer flight so only the flying card shows).
+    var hiddenListRowProjectID: UUID? = nil
+    /// Opacity for title / summary / date on this row when it matches ``libraryRowLabelFadeProjectID``.
+    var libraryRowLabelFadeProjectID: UUID? = nil
+    var libraryRowLabelOpacity: CGFloat = 1
+    /// Blocks row tap while an open is in flight (before ``libraryOverlayProject`` is set).
+    var libraryRowOpeningLockProjectID: UUID? = nil
+    /// Blocks row tap while the idea overlay is showing for that project.
+    var libraryOverlaySelectedProjectID: UUID? = nil
+    /// When this changes (e.g. new UUID), scroll the ideas list so the first row is visible (Add-to-Ideas choreography).
+    var scrollListToTopToken: UUID? = nil
+    /// Scroll the list so the row for this project id is visible (library morph).
+    @Binding var scrollToProjectID: UUID?
+    /// Latest visible row frames plus the first row’s rect (single callback so the shell can debounce once per tick).
+    var onDrawerMeasurementChange: ([UUID: CGRect], CGRect?) -> Void = { _, _ in }
+    /// When the list body is replaced (e.g. no search matches), preferences stop — clear the shell’s top-row rect.
+    var onDrawerTopRowClear: () -> Void = {}
+
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .short
@@ -25,145 +42,202 @@ struct DrawerView: View {
         if trimmed.isEmpty { return ideaStore.projects }
         return ideaStore.projects.filter {
             $0.title.localizedCaseInsensitiveContains(trimmed) ||
-            $0.summary.localizedCaseInsensitiveContains(trimmed)
+                $0.summary.localizedCaseInsensitiveContains(trimmed)
+        }
+    }
+
+    private static func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    /// Centered title with close control on the trailing edge (optical center).
+    /// Keyboard dismiss tap is on the bar only — do not use a bare `Color.clear` in the `ZStack` (it can expand and steal vertical space).
+    private var drawerHeader: some View {
+        ZStack {
+            Text("Ideas")
+                .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
+                .frame(maxWidth: .infinity)
+                .allowsHitTesting(false)
+            HStack {
+                Spacer(minLength: 0)
+                EurekaIconButton(
+                    icon: .arrowRight,
+                    accessibilityLabel: "Close ideas drawer",
+                    iconFrameAlignment: .trailing,
+                    action: onClose
+                )
+                .padding(.trailing, EurekaSpacing.md)
+            }
+        }
+        .padding(.vertical, EurekaSpacing.sm)
+        .contentShape(Rectangle())
+        .onTapGesture { Self.dismissKeyboard() }
+    }
+
+    @ViewBuilder
+    private func listRowView(project: IdeaProject) -> some View {
+        let labelOpacity: CGFloat = libraryRowLabelFadeProjectID == project.id ? libraryRowLabelOpacity : 1
+        let selectionBlocked =
+            libraryRowOpeningLockProjectID == project.id || libraryOverlaySelectedProjectID == project.id
+        EurekaListRow(
+            title: project.title,
+            dateText: dateFormatter.string(from: project.lastUpdated),
+            summary: project.summary,
+            isPressed: false,
+            labelOpacity: labelOpacity,
+            action: {
+                onSelectIdea(project)
+            }
+        )
+        .opacity(hiddenListRowProjectID == project.id ? 0 : 1)
+        .allowsHitTesting(hiddenListRowProjectID != project.id && !selectionBlocked)
+        .background {
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: DrawerRowFramesPreferenceKey.self,
+                    value: [project.id: geo.frame(in: .global)]
+                )
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                ideaStore.deleteProject(project)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .tint(Color(uiColor: .systemRed))
+        }
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    @ViewBuilder
+    private var drawerMainContent: some View {
+        if let loadError = ideaStore.loadError {
+            VStack(alignment: .center, spacing: 12) {
+                Text(loadError)
+                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                Button("Retry") {
+                    ideaStore.retryLoad()
+                }
+                .font(EurekaTypography.body.font)
+                .foregroundStyle(EurekaColor.primary400)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, EurekaSpacing.md)
+            .padding(.vertical, EurekaSpacing.xl)
+        } else if ideaStore.projects.isEmpty {
+            VStack(alignment: .center, spacing: 8) {
+                Text("No ideas yet")
+                    .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
+                Text("Start a new idea from the Home screen.")
+                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, EurekaSpacing.md)
+            .padding(.vertical, EurekaSpacing.xl)
+            .contentShape(Rectangle())
+            .onTapGesture { Self.dismissKeyboard() }
+        } else if !searchText.trimmingCharacters(in: .whitespaces).isEmpty && filteredProjects.isEmpty {
+            VStack(alignment: .center, spacing: 12) {
+                Text("No ideas match your search. Try different keywords.")
+                    .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                Button("Clear search") {
+                    searchText = ""
+                    Self.dismissKeyboard()
+                }
+                .font(EurekaTypography.body.font)
+                .foregroundStyle(Color.accentColor)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, EurekaSpacing.md)
+            .padding(.vertical, EurekaSpacing.xl)
+            .contentShape(Rectangle())
+            .onTapGesture { Self.dismissKeyboard() }
+        } else {
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(filteredProjects) { project in
+                        listRowView(project: project)
+                            .id(project.id)
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .listRowSeparator(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .contentMargins(.bottom, EurekaSpacing.xl, for: .scrollContent)
+                .onPreferenceChange(DrawerRowFramesPreferenceKey.self) { frames in
+                    let top = filteredProjects.first.flatMap { frames[$0.id] }
+                    onDrawerMeasurementChange(frames, top)
+                }
+                .onChange(of: scrollListToTopToken) { _, _ in
+                    guard scrollListToTopToken != nil, let first = filteredProjects.first else { return }
+                    withAnimation(.easeOut(duration: 0.12)) {
+                        proxy.scrollTo(first.id, anchor: .top)
+                    }
+                }
+                .onChange(of: scrollToProjectID) { _, newId in
+                    guard let id = newId else { return }
+                    withAnimation(.easeOut(duration: 0.12)) {
+                        proxy.scrollTo(id, anchor: .top)
+                    }
+                    DispatchQueue.main.async {
+                        scrollToProjectID = nil
+                    }
+                }
+            }
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Ideas")
-                    .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
-                Spacer()
-                EurekaIconButton(
-                    systemImage: "chevron.right",
-                    accessibilityLabel: "Close ideas drawer",
-                    action: onClose
-                )
-                .padding(.trailing, 8)
-            }
-            .padding(.vertical, 8)
-
+        VStack(alignment: .leading, spacing: EurekaSpacing.lg) {
+            drawerHeader
             EurekaSearchField(text: $searchText)
-                .padding(.horizontal)
-
-            if let loadError = ideaStore.loadError {
-                VStack(alignment: .center, spacing: 12) {
-                    Text(loadError)
-                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button("Retry") {
-                        ideaStore.retryLoad()
-                    }
-                    .font(EurekaTypography.body.font)
-                    .foregroundStyle(Color.accentColor)
-                }
+                .padding(.horizontal, EurekaSpacing.md)
+            drawerMainContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 40)
-            } else if ideaStore.projects.isEmpty {
-                VStack(alignment: .center, spacing: 8) {
-                    Text("No ideas yet")
-                        .eurekaText(EurekaTypography.header02, color: EurekaSemanticColor.textPrimary)
-                    Text("Start a new idea from the Home screen.")
-                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 40)
-            } else if !searchText.trimmingCharacters(in: .whitespaces).isEmpty && filteredProjects.isEmpty {
-                VStack(alignment: .center, spacing: 12) {
-                    Text("No ideas match your search. Try different keywords.")
-                        .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button("Clear search") {
-                        searchText = ""
-                    }
-                    .font(EurekaTypography.body.font)
-                    .foregroundStyle(Color.accentColor)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 40)
-            } else {
-                List {
-                    ForEach(Array(filteredProjects.enumerated()), id: \.element.id) { index, project in
-                        EurekaListRow(
-                            title: project.title,
-                            summary: project.summary,
-                            dateText: dateFormatter.string(from: project.lastUpdated),
-                            isPressed: highlightedProjectID == project.id,
-                            action: {
-                                onSelectIdea(project)
-                            }
-                        )
-                        .offset(y: preparingIncomingInsert ? StandardEdgeSwipe.BackDropMetrics.preInsertShiftYOffset : 0)
-                        .scaleEffect(highlightedProjectID == project.id ? 1.02 : 1)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(Color.accentColor.opacity(highlightedProjectID == project.id ? 0.14 : 0))
-                        )
-                        .animation(StandardEdgeSwipe.backDropRowPulseAnimation, value: highlightedProjectID == project.id)
-                        .animation(StandardEdgeSwipe.backDropReducedMotionAnimation, value: preparingIncomingInsert)
-                        .background(
-                            Group {
-                                if index == 0 {
-                                    GeometryReader { geo in
-                                        Color.clear
-                                            .preference(
-                                                key: DrawerTopRowFramePreferenceKey.self,
-                                                value: geo.frame(in: .global)
-                                            )
-                                    }
-                                }
-                            }
-                        )
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                ideaStore.deleteProject(project)
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    }
-                }
-                .listStyle(.plain)
-                .onPreferenceChange(DrawerTopRowFramePreferenceKey.self) { newFrame in
-                    onTopRowFrameChange(newFrame)
-                }
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .secondarySystemBackground))
-        .alert("Delete Failed", isPresented: Binding(
-            get: { ideaStore.deleteError != nil },
-            set: { if !$0 { ideaStore.clearDeleteError() } }
-        )) {
-            Button("Retry") {
-                ideaStore.clearDeleteError()
+        .background(EurekaSemanticColor.background)
+        .overlay {
+            if ideaStore.deleteError != nil {
+                EurekaOrbErrorView(
+                    message: "We couldn't delete this idea.\nPlease try again.",
+                    primaryTitle: "Retry",
+                    primaryAction: { ideaStore.clearDeleteError() },
+                    secondaryTitle: "Cancel",
+                    secondaryAction: { ideaStore.clearDeleteError() }
+                )
+                .transition(.opacity)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: ideaStore.deleteError != nil)
             }
-            Button("Cancel", role: .cancel) {
-                ideaStore.clearDeleteError()
-            }
-        } message: {
-            Text("We couldn't delete this idea. Please try again.")
         }
         .onChange(of: filteredProjects.first?.id) { _, _ in
             if filteredProjects.isEmpty {
-                onTopRowFrameChange(nil)
+                onDrawerTopRowClear()
             }
         }
     }
 }
 
-private struct DrawerTopRowFramePreferenceKey: PreferenceKey {
-    static var defaultValue: CGRect? = nil
-    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
-        value = nextValue() ?? value
+private struct DrawerRowFramesPreferenceKey: PreferenceKey {
+    static var defaultValue: [UUID: CGRect] { [:] }
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
     }
 }
 
 #Preview {
-    DrawerView(onClose: {}, onSelectIdea: { _ in })
-        .environmentObject(IdeaStore())
+    DrawerView(
+        searchText: .constant(""),
+        onClose: {},
+        onSelectIdea: { _ in },
+        scrollToProjectID: .constant(nil)
+    )
+    .environmentObject(IdeaStore())
 }

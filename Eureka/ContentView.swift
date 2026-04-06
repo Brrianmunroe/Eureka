@@ -15,27 +15,29 @@ struct ContentView: View {
             EurekaColor.neutral100
                 .ignoresSafeArea()
 
-            NavigationStack {
-                HomeView()
-                    .environmentObject(ideaStore)
+            // No root NavigationStack: Home is a custom shell (drawer/overlays) and unused nav chrome
+            // was amplifying iOS scroll-pocket + floating-bar observation noise when focusing search.
+            HomeView()
+                .environmentObject(ideaStore)
+
+            // App-level load failure — shown when the idea store can't be read on launch.
+            if ideaStore.loadError != nil {
+                EurekaOrbErrorView(
+                    message: "Something went wrong. Please restart the app.",
+                    primaryTitle: "OK",
+                    primaryAction: { ideaStore.clearLoadError() }
+                )
             }
 
-            if let error = ideaStore.saveError {
-                VStack(spacing: 8) {
-                    Text(error)
-                        .eurekaText(EurekaTypography.label, color: EurekaSemanticColor.textPrimary)
-                        .multilineTextAlignment(.center)
-                    EurekaButton(title: "Retry", action: {
-                        ideaStore.retrySave()
-                    })
-                    .frame(maxWidth: 220)
-                }
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(EurekaSemanticColor.surface)
-                .clipShape(RoundedRectangle(cornerRadius: EurekaRadius.md))
-                .padding(.horizontal)
-                .padding(.top, 8)
+            // App-level save failure — shown when an idea can't be persisted to disk.
+            if ideaStore.saveError != nil {
+                EurekaOrbErrorView(
+                    message: "Your changes couldn't be saved.\nPlease check your connection and try again.",
+                    primaryTitle: "Retry",
+                    primaryAction: { ideaStore.retrySave() },
+                    secondaryTitle: "Cancel",
+                    secondaryAction: { ideaStore.clearSaveError() }
+                )
             }
         }
     }

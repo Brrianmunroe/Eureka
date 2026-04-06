@@ -15,7 +15,7 @@ struct EurekaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AppRootView()
                 .tint(EurekaSemanticColor.actionPrimary)
         }
     }

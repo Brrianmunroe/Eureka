@@ -44,8 +44,12 @@ struct GuidedPromptsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(EurekaSemanticColor.background)
         .navigationTitle("Guided prompts")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(EurekaSemanticColor.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 
     private func save() {

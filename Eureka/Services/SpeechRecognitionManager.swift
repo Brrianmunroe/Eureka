@@ -7,6 +7,17 @@ import AVFoundation
 import Combine
 import Speech
 import SwiftUI
+import UIKit
+
+/// Specific reason a recording was stopped by the system (not user-initiated).
+/// Consumed by the UI layer to show the appropriate full-screen error screen.
+enum RecordingInterruptionKind: Equatable {
+    case incomingCall
+    case lowBattery
+    case lowStorage
+    case maxLength
+    case corruptedAudio
+}
 
 @MainActor
 final class SpeechRecognitionManager: ObservableObject {
@@ -14,6 +25,8 @@ final class SpeechRecognitionManager: ObservableObject {
     @Published var transcript = ""
     @Published var errorMessage: String?
     @Published var voiceLevel: CGFloat = 0
+    /// Set by the manager when the system interrupts a recording. UI should observe this and show the matching error screen.
+    @Published var recordingInterruptionKind: RecordingInterruptionKind?
 
     private var audioEngine: AVAudioEngine?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -25,11 +38,22 @@ final class SpeechRecognitionManager: ObservableObject {
     private static let attackSmoothing: CGFloat = 0.35
     private static let releaseSmoothing: CGFloat = 0.10
 
+    /// Maximum recording duration before auto-stopping (10 minutes).
+    private static let maxRecordingSeconds: TimeInterval = 600
+    /// Battery level below which recording is auto-stopped (20%).
+    private static let lowBatteryThreshold: Float = 0.20
+    /// Minimum available disk space required to start recording (50 MB).
+    private static let lowStorageBytesThreshold: Int64 = 50 * 1_024 * 1_024
+
     /// True while we are tearing down after the user tapped to stop. `SFSpeechRecognizer` often reports an error for this (e.g. cancel); that should not be shown as a failure.
     private var endingSessionByUserChoice = false
 
     /// Draft already captured before this recognition task (one "thread" until the user taps cancel).
     private var accumulatedPrefix = ""
+
+    private var audioSessionInterruptionObserver: NSObjectProtocol?
+    private var batteryLevelObserver: NSObjectProtocol?
+    private var maxLengthTimer: Task<Void, Never>?
 
     /// True when speech recognition is available on this device (locale and hardware).
     var isSpeechRecognitionAvailable: Bool {
@@ -82,7 +106,14 @@ final class SpeechRecognitionManager: ObservableObject {
             return
         }
 
+        // Refuse to start if disk space is critically low.
+        if hasCriticallyLowStorage() {
+            recordingInterruptionKind = .lowStorage
+            return
+        }
+
         errorMessage = nil
+        recordingInterruptionKind = nil
         accumulatedPrefix = transcript
         endingSessionByUserChoice = false
 
@@ -111,7 +142,6 @@ final class SpeechRecognitionManager: ObservableObject {
                     if let error {
                         let userStopped = self.endingSessionByUserChoice
                         let benign = self.isBenignEndOfSpeechSession(error)
-                        // After the user stops, teardown runs first; any later task callback is stale.
                         let sessionAlreadyEnded = !self.isRecording
                         self.endingSessionByUserChoice = false
                         if userStopped || benign || sessionAlreadyEnded {
@@ -121,8 +151,7 @@ final class SpeechRecognitionManager: ObservableObject {
                             return
                         }
                         self.tearDownRecognitionSession()
-                        self.errorMessage =
-                            "Speech recognition stopped unexpectedly. Tap the screen to try again."
+                        self.recordingInterruptionKind = .corruptedAudio
                     }
                 }
             }
@@ -144,6 +173,10 @@ final class SpeechRecognitionManager: ObservableObject {
             try engine.start()
             voiceLevel = 0
             isRecording = true
+
+            subscribeToAudioSessionInterruptions()
+            startBatteryMonitoring()
+            startMaxLengthTimer()
         } catch {
             errorMessage = "We couldn't start recording. Tap to try again."
         }
@@ -155,6 +188,9 @@ final class SpeechRecognitionManager: ObservableObject {
     }
 
     private func tearDownRecognitionSession() {
+        cancelMaxLengthTimer()
+        removeSystemObservers()
+
         audioEngine?.stop()
         audioEngine?.inputNode.removeTap(onBus: 0)
         recognitionRequest?.endAudio()
@@ -165,6 +201,92 @@ final class SpeechRecognitionManager: ObservableObject {
         isRecording = false
         voiceLevel = 0
     }
+
+    // MARK: - System Interruption Detection
+
+    private func subscribeToAudioSessionInterruptions() {
+        audioSessionInterruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard
+                let self,
+                let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                let type = AVAudioSession.InterruptionType(rawValue: typeValue),
+                type == .began
+            else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.isRecording else { return }
+                self.tearDownRecognitionSession()
+                self.recordingInterruptionKind = .incomingCall
+            }
+        }
+    }
+
+    private func startBatteryMonitoring() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        // Check immediately in case battery is already low when recording starts.
+        checkBatteryLevel()
+        batteryLevelObserver = NotificationCenter.default.addObserver(
+            forName: UIDevice.batteryLevelDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            Task { @MainActor [weak self] in
+                self?.checkBatteryLevel()
+            }
+        }
+    }
+
+    private func checkBatteryLevel() {
+        guard isRecording else { return }
+        let level = UIDevice.current.batteryLevel
+        // batteryLevel is -1 when monitoring is disabled or state is unknown.
+        guard level >= 0, level < Self.lowBatteryThreshold else { return }
+        tearDownRecognitionSession()
+        recordingInterruptionKind = .lowBattery
+    }
+
+    private func startMaxLengthTimer() {
+        cancelMaxLengthTimer()
+        maxLengthTimer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(Self.maxRecordingSeconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await MainActor.run { [weak self] in
+                guard let self, self.isRecording else { return }
+                self.tearDownRecognitionSession()
+                self.recordingInterruptionKind = .maxLength
+            }
+        }
+    }
+
+    private func cancelMaxLengthTimer() {
+        maxLengthTimer?.cancel()
+        maxLengthTimer = nil
+    }
+
+    private func removeSystemObservers() {
+        if let observer = audioSessionInterruptionObserver {
+            NotificationCenter.default.removeObserver(observer)
+            audioSessionInterruptionObserver = nil
+        }
+        if let observer = batteryLevelObserver {
+            NotificationCenter.default.removeObserver(observer)
+            batteryLevelObserver = nil
+        }
+        UIDevice.current.isBatteryMonitoringEnabled = false
+    }
+
+    private func hasCriticallyLowStorage() -> Bool {
+        guard let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
+        let available = (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage) ?? Int64.max
+        return available < Self.lowStorageBytesThreshold
+    }
+
+    // MARK: - Transcript Accumulation
 
     /// Combines `accumulatedPrefix` (draft before this take) with the live session string. Never wipes prior text with an empty callback.
     private func applySessionTranscript(_ sessionText: String) {
@@ -231,5 +353,6 @@ final class SpeechRecognitionManager: ObservableObject {
         transcript = ""
         accumulatedPrefix = ""
         errorMessage = nil
+        recordingInterruptionKind = nil
     }
 }

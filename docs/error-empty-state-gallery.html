@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eureka — Empty &amp; error state gallery</title>
+  <!--
+    Inventory sources (update mocks when copy changes):
+    - Eureka/Views/HomeView.swift — transcript card, synthesis row, interrupted alert, tap hints
+    - Eureka/Views/DrawerView.swift — empty library, search empty, load error, delete alert
+    - Eureka/ContentView.swift — save error banner
+    - Eureka/Models/IdeaProject.swift — load/save/delete strings
+    - Eureka/Services/SpeechRecognitionManager.swift — speech errorMessage strings
+    - Eureka/Services/SynthesisService.swift — synthesis userFacingMessage strings
+    - docs/USER_FLOW.md — spec-only items not yet in Swift
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Raleway:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="design-system/eureka-html-surface.css">
+  <style>
+    .eureka-gallery-note { font-size: 13px; color: var(--eureka-text-secondary); margin-top: var(--eureka-space-md); max-width: 800px; }
+    .eureka-orb-slot { display: flex; justify-content: center; padding: var(--eureka-space-md) 0; }
+    .eureka-orb-slot img { width: 180px; height: 180px; }
+    .eureka-flex-spacer { flex: 1; min-height: var(--eureka-space-lg); }
+    .eureka-row-actions { display: flex; flex-wrap: wrap; gap: var(--eureka-space-md); align-items: center; margin-top: var(--eureka-space-xs); }
+    .eureka-synthesis-actions { display: flex; flex-wrap: wrap; gap: var(--eureka-space-md); justify-content: center; margin-top: var(--eureka-space-xs); }
+  </style>
+</head>
+<body class="eureka-gallery-body">
+  <header class="eureka-gallery-header">
+    <h1>Empty &amp; error state gallery</h1>
+    <p>Static mocks aligned to <code>EurekaDesignSystem.swift</code>, <code>components-swiftui.md</code>, and <code>EurekaComponents.swift</code>. System alerts use iOS-style chrome; everything else uses Eureka tokens and HTML component classes.</p>
+  </header>
+
+  <main class="eureka-gallery-main">
+
+    <section class="eureka-gallery-section" id="empty">
+      <h2>Empty states (implemented)</h2>
+      <div class="eureka-gallery-grid">
+
+        <div class="eureka-mock-block">
+          <h3>Home — idle</h3>
+          <div class="eureka-phone">
+            <div class="eureka-phone__inner" style="padding-top: 48px;">
+              <div class="eureka-flex-spacer" style="min-height: 32px;"></div>
+              <div class="eureka-orb-slot">
+                <img src="assets/orb-idle.svg" width="180" height="180" alt="Voice orb placeholder (Rive orb in app)">
+              </div>
+              <div class="eureka-flex-spacer"></div>
+              <div class="eureka-transcript-card eureka-transcript-card--fixed" style="margin: 0 var(--eureka-space-md);"></div>
+              <div class="eureka-home-hint">
+                <p class="type-label text-secondary" style="margin:0;">Tap screen to record.</p>
+              </div>
+            </div>
+          </div>
+          <p class="eureka-mock-caption">Orb: brand-gradient SVG stand-in for <code>VoiceOrb2.0.riv</code> / <code>OrbView</code>. Hint from <code>homeTapHintTitle</code> when transcript is empty.</p>
+        </div>
+
+        <div class="eureka-mock-block">
+          <h3>Drawer — no ideas yet</h3>
+          <div class="eureka-phone eureka-phone--drawer">
+            <div class="eureka-phone__inner" style="padding: var(--eureka-space-sm) var(--eureka-space-md) var(--eureka-space-md);">
+              <div class="eureka-drawer-header">
+                <span class="type-header02">Ideas</span>
+                <span class="eureka-icon-button" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </span>
+              </div>
+              <div class="eureka-search-field eureka-search-field--default eureka-search-field--centered" style="margin-bottom: var(--eureka-space-md);">
+                <div class="eureka-search-field__inner">
+                  <svg class="eureka-search-field__icon" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.5" stroke="currentColor"/><path d="M9.5 9.5L12 12" stroke="currentColor" stroke-linecap="round"/></svg>
+                  <span class="type-body text-secondary">Search</span>
+                </div>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding: var(--eureka-space-xl) var(--eureka-space-md);">
+                <p class="type-header02" style="margin:0 0 var(--eureka-space-sm);">No ideas yet</p>
+                <p class="type-body text-secondary" style="margin:0;">Start a new idea from the Home screen.</p>
+              </div>
+            </div>
+          </div>
+          <p class="eureka-mock-caption"><code>DrawerView</code> empty branch. Same copy exists in <code>IdeaLibraryView</code> for the navigation-stack path.</p>
+        </div>
+
+        <div class="eureka-mock-block">
+          <h3>Drawer — no search results</h3>
+          <div class="eureka-phone eureka-phone--drawer">
+            <div class="eureka-phone__inner" style="padding: var(--eureka-space-sm) var(--eureka-space-md) var(--eureka-space-md);">
+              <div class="eureka-drawer-header">
+                <span class="type-header02">Ideas</span>
+                <span class="eureka-icon-button" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </span>
+              </div>
+              <div class="eureka-search-field eureka-search-field--filled" style="margin-bottom: var(--eureka-space-md);">
+                <svg class="eureka-search-field__icon" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.5" stroke="currentColor"/><path d="M9.5 9.5L12 12" stroke="currentColor" stroke-linecap="round"/></svg>
+                <span class="type-body text-primary">cooking robots</span>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap: var(--eureka-space-md); padding: var(--eureka-space-xl) var(--eureka-space-md);">
+                <p class="type-body text-secondary" style="margin:0;">No ideas match your search. Try different keywords.</p>
+                <button type="button" class="eureka-text-link">Clear search</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="eureka-mock-block">
+          <h3>Drawer — list + row (reference)</h3>
+          <div class="eureka-phone eureka-phone--drawer">
+            <div class="eureka-phone__inner" style="padding: var(--eureka-space-sm) var(--eureka-space-md) 0;">
+              <div class="eureka-drawer-header">
+                <span class="type-header02">Ideas</span>
+                <span class="eureka-icon-button" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </span>
+              </div>
+              <div class="eureka-search-field eureka-search-field--filled" style="margin-bottom: var(--eureka-space-sm);">
+                <svg class="eureka-search-field__icon" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor"/><path d="M9.5 9.5L12 12" stroke="currentColor" stroke-linecap="round"/></svg>
+                <span class="type-body text-primary">idea</span>
+              </div>
+              <div style="margin: 0 calc(-1 * var(--eureka-space-md));">
+                <div class="eureka-list-row">
+                  <div class="eureka-list-row__title">Weekend project</div>
+                  <div class="eureka-list-row__summary">Sketch outline for the garden layout and materials list.</div>
+                  <div class="eureka-list-row__meta">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="2" y="3" width="10" height="9" rx="1" stroke="currentColor"/><path d="M2 6h10M5 2v2M9 2v2" stroke="currentColor"/></svg>
+                    <span>3/15/26</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="eureka-mock-caption"><code>EurekaListRow</code> for comparison with empty states above.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="eureka-gallery-section" id="loading">
+      <h2>Loading / progress (implemented)</h2>
+      <div class="eureka-mock-block">
+        <h3>Home — synthesizing (bottom band)</h3>
+        <div class="eureka-phone">
+          <div class="eureka-phone__inner" style="padding-top: 32px;">
+            <div class="eureka-orb-slot"><img src="assets/orb-idle.svg" alt=""></div>
+            <div class="eureka-transcript-card" style="margin: 0 var(--eureka-space-md); min-height: 80px;">
+              <p class="type-body text-primary" style="margin:0;">Example transcript line…</p>
+            </div>
+            <div class="eureka-flex-spacer"></div>
+            <div class="eureka-home-hint">
+              <p class="type-label text-secondary" style="margin:0;">Synthesizing your idea…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="eureka-gallery-section" id="alerts">
+      <h2>Alerts (implemented)</h2>
+      <p class="eureka-gallery-note">SwiftUI <code>.alert</code> — iOS system presentation. Mocks use SF-like stack for chrome; message copy matches the app.</p>
+      <div class="eureka-gallery-grid">
+        <div class="eureka-mock-block">
+          <h3>Recording interrupted</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 480px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__title">Recording Interrupted</div>
+                <div class="eureka-ios-alert__message">Recording was interrupted. Your audio has been auto-saved.</div>
+                <div class="eureka-ios-alert__actions">
+                  <button type="button" class="eureka-ios-alert__btn">Resume</button>
+                  <button type="button" class="eureka-ios-alert__btn eureka-ios-alert__btn--destructive">Discard</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="eureka-mock-caption"><code>HomeView</code> — backgrounding while recording.</p>
+        </div>
+        <div class="eureka-mock-block">
+          <h3>Delete failed</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 480px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__title">Delete Failed</div>
+                <div class="eureka-ios-alert__message">We couldn't delete this idea. Please try again.</div>
+                <div class="eureka-ios-alert__actions">
+                  <button type="button" class="eureka-ios-alert__btn">Retry</button>
+                  <button type="button" class="eureka-ios-alert__btn">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="eureka-mock-caption"><code>DrawerView</code> + <code>IdeaStore.deleteError</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="eureka-gallery-section" id="banner">
+      <h2>Save error banner (implemented)</h2>
+      <div class="eureka-mock-block">
+        <h3>ContentView — top overlay</h3>
+        <div class="eureka-phone">
+          <div class="eureka-phone__inner" style="padding: var(--eureka-space-sm) var(--eureka-space-md) 0; align-items: center;">
+            <div class="eureka-banner" style="width: 100%; max-width: calc(100% - 8px); box-sizing: border-box;">
+              <p class="type-label text-primary" style="margin: 0 0 var(--eureka-space-sm);">We couldn't save your ideas. Your changes are safe for now—tap Retry to save.</p>
+              <button type="button" class="eureka-button eureka-button--block" style="margin: 0 auto;">Retry</button>
+            </div>
+            <div style="flex:1; background: var(--eureka-neutral-100); margin-top: var(--eureka-space-md); border-radius: var(--eureka-radius-md);"></div>
+          </div>
+        </div>
+        <p class="eureka-mock-caption"><code>ideaStore.saveError</code> + <code>EurekaButton</code> Retry.</p>
+      </div>
+    </section>
+
+    <section class="eureka-gallery-section" id="drawer-load">
+      <h2>Drawer load error (implemented)</h2>
+      <div class="eureka-mock-block">
+        <div class="eureka-phone eureka-phone--drawer">
+          <div class="eureka-phone__inner" style="padding: var(--eureka-space-sm) var(--eureka-space-md);">
+            <div class="eureka-drawer-header">
+              <span class="type-header02">Ideas</span>
+              <span class="eureka-icon-button" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </span>
+            </div>
+            <div class="eureka-search-field eureka-search-field--default eureka-search-field--centered" style="margin-bottom: var(--eureka-space-md);">
+              <div class="eureka-search-field__inner">
+                <svg class="eureka-search-field__icon" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor"/><path d="M9.5 9.5L12 12" stroke="currentColor" stroke-linecap="round"/></svg>
+                <span class="type-body text-secondary">Search</span>
+              </div>
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap: var(--eureka-space-md); padding: var(--eureka-space-xl) 0;">
+              <p class="type-body text-secondary" style="margin:0;">We couldn't load your saved ideas. Tap Retry to try again.</p>
+              <button type="button" class="eureka-text-link">Retry</button>
+            </div>
+          </div>
+        </div>
+        <p class="eureka-mock-caption"><code>ideaStore.loadError</code> — <code>EurekaTypography.body</code> + accent-colored text button (Swift uses <code>Color.accentColor</code>).</p>
+      </div>
+    </section>
+
+    <section class="eureka-gallery-section" id="home-transcript">
+      <h2>Home — transcript card errors (implemented)</h2>
+      <div class="eureka-gallery-grid">
+        <div class="eureka-mock-block">
+          <h3>Speech / mic error (with Settings)</h3>
+          <div class="eureka-phone">
+            <div class="eureka-phone__inner" style="padding: 32px var(--eureka-space-md) 0;">
+              <div class="eureka-orb-slot"><img src="assets/orb-idle.svg" alt=""></div>
+              <div class="eureka-transcript-card eureka-transcript-card--fixed">
+                <div style="display:flex; justify-content:flex-end; margin-bottom: var(--eureka-space-sm);">
+                  <span class="eureka-icon-button" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </span>
+                </div>
+                <p class="type-label text-error" style="margin:0 0 var(--eureka-space-sm);">Microphone access is required. Go to Settings &gt; Privacy &gt; Microphone to enable it.</p>
+                <button type="button" class="eureka-text-link" style="display:block; margin-bottom: var(--eureka-space-xs);">Open Settings</button>
+                <button type="button" class="eureka-text-link">Retry</button>
+              </div>
+              <div class="eureka-home-hint"><p class="type-label text-secondary" style="margin:0;">Tap screen to record.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <h3>Speech error (no Settings)</h3>
+          <div class="eureka-phone">
+            <div class="eureka-phone__inner" style="padding: 32px var(--eureka-space-md) 0;">
+              <div class="eureka-orb-slot"><img src="assets/orb-idle.svg" alt=""></div>
+              <div class="eureka-transcript-card eureka-transcript-card--fixed">
+                <div style="display:flex; justify-content:flex-end; margin-bottom: var(--eureka-space-sm);">
+                  <span class="eureka-icon-button" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </span>
+                </div>
+                <p class="type-label text-error" style="margin:0 0 var(--eureka-space-sm);">We couldn't detect any audio. Make sure your mic isn't blocked and try again.</p>
+                <button type="button" class="eureka-text-link">Retry</button>
+              </div>
+              <div class="eureka-home-hint"><p class="type-label text-secondary" style="margin:0;">Tap screen to record.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <h3>Speech recognition unavailable (device)</h3>
+          <div class="eureka-phone">
+            <div class="eureka-phone__inner" style="padding: 32px var(--eureka-space-md) 0;">
+              <div class="eureka-orb-slot"><img src="assets/orb-idle.svg" alt=""></div>
+              <div class="eureka-transcript-card eureka-transcript-card--fixed">
+                <div style="display:flex; justify-content:flex-end; margin-bottom: var(--eureka-space-sm);">
+                  <span class="eureka-icon-button" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </span>
+                </div>
+                <p class="type-label text-secondary" style="margin:0;">Speech recognition isn't available on this device. Try a different device or check that your language is supported.</p>
+              </div>
+              <div class="eureka-home-hint"><p class="type-label text-secondary" style="margin:0;">Tap screen to record.</p></div>
+            </div>
+          </div>
+          <p class="eureka-mock-caption"><code>EurekaSemanticColor.textSecondary</code> — not <code>error400</code>.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top: var(--eureka-space-xl);">All <code>SpeechRecognitionManager</code> + Home empty-take strings</h3>
+      <p class="eureka-gallery-note">Same card layout as above; copy varies.</p>
+      <table class="eureka-inventory" style="max-width: 900px;">
+        <thead><tr><th>Message</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Speech recognition isn't available on this device. Try a different device or check that your language is supported.</td><td><code>requestAuthorization</code> (no recognizer)</td></tr>
+          <tr><td>Speech recognition was denied. Open Settings → Eureka → Speech Recognition to enable.</td><td><code>requestAuthorization</code> denied</td></tr>
+          <tr><td>Speech recognition isn't available on this device.</td><td><code>requestAuthorization</code> restricted</td></tr>
+          <tr><td>Speech recognition wasn't authorized.</td><td><code>requestAuthorization</code> notDetermined</td></tr>
+          <tr><td>Speech recognition isn't available. Open Settings → Eureka to check permissions.</td><td><code>requestAuthorization</code> default</td></tr>
+          <tr><td>Microphone access is required. Go to Settings &gt; Privacy &gt; Microphone to enable it.</td><td>Mic denied</td></tr>
+          <tr><td>Speech recognition not available.</td><td><code>startRecording</code> guard</td></tr>
+          <tr><td>Could not create recognition request.</td><td><code>startRecording</code></td></tr>
+          <tr><td>Speech recognition stopped unexpectedly. Tap the screen to try again.</td><td>Recognition task error</td></tr>
+          <tr><td>We couldn't start recording. Tap to try again.</td><td><code>startRecording</code> catch</td></tr>
+          <tr><td>We couldn't detect any audio. Make sure your mic isn't blocked and try again.</td><td><code>HomeView</code> after stop, empty transcript</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="eureka-gallery-section" id="synthesis">
+      <h2>Home — synthesis failure band (implemented)</h2>
+      <div class="eureka-mock-block">
+        <h3>Layout + actions</h3>
+        <div class="eureka-phone">
+          <div class="eureka-phone__inner" style="padding: 32px var(--eureka-space-md) 0;">
+            <div class="eureka-orb-slot"><img src="assets/orb-idle.svg" alt=""></div>
+            <div class="eureka-transcript-card" style="min-height: 72px; margin-bottom: var(--eureka-space-md);">
+              <p class="type-body text-primary" style="margin:0;">…</p>
+            </div>
+            <div class="eureka-home-hint" style="padding-bottom: 20px;">
+              <p class="type-label text-error" style="margin:0 0 var(--eureka-space-xs); text-align:center;">No internet connection. Don't worry, your recording is saved. Reconnect and tap Retry to generate your summary.</p>
+              <div class="eureka-synthesis-actions">
+                <button type="button" class="eureka-text-link eureka-text-link--secondary">Retry</button>
+                <button type="button" class="eureka-text-link">Save raw notes anyway</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="eureka-mock-caption"><code>synthesisError</code> uses <code>EurekaColor.error400</code>; Retry is secondary, Save raw notes uses accent (SwiftUI <code>secondary</code> vs <code>accentColor</code>).</p>
+      </div>
+
+      <h3>All <code>SynthesisService.userFacingMessage</code> strings</h3>
+      <p class="eureka-gallery-note">Phase 7 in PROJECT_PLAN will replace dev-facing strings before App Store.</p>
+      <table class="eureka-inventory" style="max-width: 960px;">
+        <thead><tr><th>Message</th></tr></thead>
+        <tbody>
+          <tr><td>Add your API key in Xcode: Edit Scheme → Run → Environment Variables → ANTHROPIC_API_KEY</td></tr>
+          <tr><td>We couldn't synthesize this right now. Check your connection and try again.</td></tr>
+          <tr><td>We couldn't generate a summary. Your recording is saved. Tap Retry to try again.</td></tr>
+          <tr><td>Anthropic rejected your API key (401). Update ANTHROPIC_API_KEY in Edit Scheme → Run → Environment Variables.</td></tr>
+          <tr><td>Access was denied (403). Check that your API key is allowed to use this model and try again.</td></tr>
+          <tr><td>Model or endpoint not found (404). Check ANTHROPIC_MODEL in your scheme, or remove it to use the default model.</td></tr>
+          <tr><td>Too many requests (429). Wait a moment and tap Retry.</td></tr>
+          <tr><td>The AI service is temporarily unavailable. Tap Retry in a moment.</td></tr>
+          <tr><td>The AI service returned an error (&lt;code&gt;). &lt;snippet&gt; — dynamic when the API returns a body snippet.</td></tr>
+          <tr><td>The AI service returned an error (&lt;code&gt;). Tap Retry or check your API key and model name.</td></tr>
+          <tr><td>We couldn't read the AI response format. Tap Retry—or your transcript is still saved if you use Save raw notes.</td></tr>
+          <tr><td>No internet connection. Don't worry, your recording is saved. Reconnect and tap Retry to generate your summary.</td></tr>
+          <tr><td>This is taking longer than expected. Your recording is saved. Please try again.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="eureka-gallery-section" id="slide">
+      <h2>Home — slide to synthesize (implemented, default pose)</h2>
+      <div class="eureka-mock-block">
+        <div class="eureka-phone">
+          <div class="eureka-phone__inner" style="padding: 24px var(--eureka-space-md) 20px; justify-content: flex-end;">
+            <div class="eureka-slide-action" style="align-self: stretch;">
+              <span class="eureka-slide-action__label">Slide to synthesize</span>
+              <div class="eureka-slide-action__thumb">
+                <svg class="eureka-slide-action__arrow" viewBox="0 0 16 12" aria-hidden="true"><path fill="currentColor" d="M9.32684 7.9769L1.94309 7.9769C.869952 7.9769 0 7.09183 0 6.00003C0 4.90825.869952 4.02316 1.94309 4.02316L9.32684 4.02316 9.32684.792341C9.32684.0878487 10.164-.264951 10.6537.233188L15.7723 5.44089C16.0759 5.7497 16.0759 6.25037 15.7723 6.55917L10.6537 11.7668C10.164 12.265 9.32684 11.9121 9.32684 11.2077L9.32684 7.9769z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="eureka-mock-caption"><code>EurekaSlideAction</code> — Figma arrow path, min thumb width 91px, track height 60px, 2pt inset.</p>
+      </div>
+    </section>
+
+    <section class="eureka-gallery-section eureka-spec-section" id="spec">
+      <h2>USER_FLOW spec only (not in app UI yet)</h2>
+      <p class="eureka-gallery-note">Copy from <code>docs/USER_FLOW.md</code>. Shown as iOS-style alerts for flow alignment; product may choose different presentation later.</p>
+
+      <div class="eureka-gallery-grid">
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>App fails to load</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">Something went wrong. Please restart the app.</div>
+                <div class="eureka-ios-alert__actions"><button type="button" class="eureka-ios-alert__btn">OK</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Incoming call interrupted recording</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">Your call interrupted the recording. Your audio has been auto-saved.</div>
+                <div class="eureka-ios-alert__actions">
+                  <button type="button" class="eureka-ios-alert__btn">Resume</button>
+                  <button type="button" class="eureka-ios-alert__btn eureka-ios-alert__btn--destructive">Discard</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Low storage</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">You're running low on storage. Free up space to continue.</div>
+                <div class="eureka-ios-alert__actions">
+                  <button type="button" class="eureka-ios-alert__btn">Settings</button>
+                  <button type="button" class="eureka-ios-alert__btn">Retry</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Low battery</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">Your battery is low. Your recording has been auto-saved.</div>
+                <div class="eureka-ios-alert__actions">
+                  <button type="button" class="eureka-ios-alert__btn">Continue</button>
+                  <button type="button" class="eureka-ios-alert__btn">Save and Exit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Max recording length</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">You've hit the maximum recording length. Your audio has been auto-saved.</div>
+                <div class="eureka-ios-alert__actions"><button type="button" class="eureka-ios-alert__btn">Proceed to Processing</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Corrupted audio</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">There was a problem with your recording. Please re-record your idea.</div>
+                <div class="eureka-ios-alert__actions"><button type="button" class="eureka-ios-alert__btn">OK</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Idea detail — edit save failed</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">Your changes couldn't be saved. Please check your connection and try again.</div>
+                <div class="eureka-ios-alert__actions"><button type="button" class="eureka-ios-alert__btn">Retry</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="eureka-mock-block">
+          <span class="eureka-spec-badge">Spec</span>
+          <h3>Idea detail — action plan failed</h3>
+          <div class="eureka-phone">
+            <div class="eureka-ios-alert-layer eureka-phone__inner" style="min-height: 400px;">
+              <div class="eureka-ios-alert">
+                <div class="eureka-ios-alert__message">We couldn't build your action plan. Tap Regenerate to try again.</div>
+                <div class="eureka-ios-alert__actions"><button type="button" class="eureka-ios-alert__btn">Regenerate</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

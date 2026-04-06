@@ -26,7 +26,7 @@ struct IdeaLibraryView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(project.title)
-                                    .eurekaText(EurekaTypography.bodySemibold, color: EurekaSemanticColor.textPrimary)
+                                    .eurekaText(EurekaTypography.header03, color: EurekaSemanticColor.textPrimary)
                                 Text(project.summary)
                                     .eurekaText(EurekaTypography.body, color: EurekaSemanticColor.textSecondary)
                                     .lineLimit(2)
@@ -39,7 +39,11 @@ struct IdeaLibraryView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(EurekaSemanticColor.background)
         .navigationTitle("Ideas")
+        .toolbarBackground(EurekaSemanticColor.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 }
 

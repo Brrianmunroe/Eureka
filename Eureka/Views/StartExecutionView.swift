@@ -47,8 +47,11 @@ struct StartExecutionView: View {
             }
             .padding()
         }
+        .background(EurekaSemanticColor.background)
         .navigationTitle("Start now")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(EurekaSemanticColor.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 }
 

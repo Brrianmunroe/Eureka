@@ -1,0 +1,639 @@
+/**
+ * Eureka HTML surface — parity targets:
+ * - EurekaDesignSystem.swift (EurekaColor, EurekaSemanticColor, EurekaComponentColor, spacing, radius, typography sizes)
+ * - docs/design-system/components-swiftui.md
+ * - Eureka/DesignSystem/Components/EurekaComponents.swift
+ *
+ * Update when Swift tokens or component contracts change.
+ */
+
+:root {
+  /* EurekaColor */
+  --eureka-neutral-100: #fcfcfc;
+  --eureka-neutral-200: #ececec;
+  --eureka-neutral-300: #d9d9d9;
+  --eureka-neutral-400: #a9a9a9;
+  --eureka-neutral-500: #575757;
+  --eureka-neutral-600: #000000;
+  --eureka-primary-400: #5b4fe8;
+  --eureka-primary-500: #443bae;
+  --eureka-error-100: #f9d1ce;
+  --eureka-error-400: #e8483a;
+  --eureka-error-600: #74241d;
+
+  /* Semantic */
+  --eureka-background: var(--eureka-neutral-100);
+  --eureka-surface: var(--eureka-neutral-200);
+  --eureka-text-primary: var(--eureka-neutral-600);
+  --eureka-text-secondary: var(--eureka-neutral-500);
+  --eureka-action-primary: var(--eureka-primary-400);
+
+  /* DrawerView uses UIKit secondarySystemBackground (light) */
+  --eureka-drawer-bg: #f2f2f7;
+
+  /* Sizes (EurekaSize) */
+  --eureka-icon-sm: 14px;
+  --eureka-icon-lg: 24px;
+  --eureka-touch-target: 44px;
+  --eureka-control-height: 40px;
+  --eureka-slider-height: 60px;
+  --eureka-slide-min-fill: 91px;
+  --eureka-slide-design-width: 386px;
+
+  /* Spacing (EurekaSpacing) */
+  --eureka-space-xxs: 2px;
+  --eureka-space-xs: 4px;
+  --eureka-space-sm: 8px;
+  --eureka-space-md: 16px;
+  --eureka-space-lg: 32px;
+  --eureka-space-xl: 40px;
+  /* Figma `spacingXxl` / `EurekaSpacing.xxl` — touch target; EurekaButton height */
+  --eureka-space-xxl: 44px;
+
+  /* Radius (EurekaRadius) */
+  --eureka-radius-sm: 8px;
+  --eureka-radius-md: 16px;
+  --eureka-radius-lg: 32px;
+
+  /* Stroke (EurekaStrokeWidth.xs) */
+  --eureka-stroke-xs: 0.5px;
+
+  /* Typography families — load via link in HTML */
+  --font-bree: "Bree Serif", Georgia, serif;
+  --font-raleway: "Raleway", system-ui, sans-serif;
+}
+
+/* --- Typography (EurekaTypography) --- */
+
+.type-header02 {
+  font-family: var(--font-bree);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 28px;
+  color: var(--eureka-text-primary);
+}
+
+/* Header 03: Bree Serif, same metrics as .type-body */
+.type-header03 {
+  font-family: var(--font-bree);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.type-body {
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.type-body-semibold {
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.type-body-medium {
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.type-label {
+  font-family: var(--font-raleway);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.type-label-semibold {
+  font-family: var(--font-raleway);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.text-primary {
+  color: var(--eureka-text-primary);
+}
+.text-secondary {
+  color: var(--eureka-text-secondary);
+}
+.text-error {
+  color: var(--eureka-error-400);
+}
+.text-accent {
+  color: var(--eureka-action-primary);
+}
+
+/* --- EurekaButton --- */
+
+.eureka-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--eureka-space-xxl);
+  padding: var(--eureka-space-sm) var(--eureka-space-lg);
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--eureka-neutral-100);
+  background: var(--eureka-neutral-600);
+  border: none;
+  border-radius: 9999px;
+  cursor: default;
+  max-width: 100%;
+}
+
+.eureka-button:active {
+  background: var(--eureka-neutral-500);
+}
+
+.eureka-button--block {
+  width: 100%;
+  max-width: 220px;
+}
+
+/* --- EurekaIconButton --- */
+
+.eureka-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--eureka-touch-target);
+  height: var(--eureka-touch-target);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--eureka-neutral-600);
+  cursor: default;
+  border-radius: var(--eureka-radius-sm);
+}
+
+.eureka-icon-button svg {
+  width: var(--eureka-icon-lg);
+  height: var(--eureka-icon-lg);
+}
+
+/* --- EurekaSearchField --- */
+
+.eureka-search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--eureka-space-xs);
+  height: var(--eureka-control-height);
+  padding: 0 var(--eureka-space-md);
+  box-sizing: border-box;
+  background: var(--eureka-neutral-100);
+  border: var(--eureka-stroke-xs) solid var(--eureka-neutral-200);
+  border-radius: 9999px;
+}
+
+.eureka-search-field--filled {
+  border-color: var(--eureka-neutral-600);
+}
+
+.eureka-search-field__icon {
+  width: var(--eureka-icon-sm);
+  height: var(--eureka-icon-sm);
+  flex-shrink: 0;
+  color: var(--eureka-neutral-600);
+}
+
+.eureka-search-field__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--eureka-neutral-600);
+  min-width: 0;
+}
+
+.eureka-search-field__input::placeholder {
+  color: var(--eureka-neutral-500);
+}
+
+.eureka-search-field--default .eureka-search-field__input::placeholder {
+  color: var(--eureka-neutral-500);
+}
+
+/* Centered placeholder group (default + empty) — max 260px inner */
+.eureka-search-field--centered {
+  justify-content: center;
+}
+
+.eureka-search-field--centered .eureka-search-field__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--eureka-space-xs);
+  max-width: 260px;
+  width: 100%;
+}
+
+/* --- EurekaListRow --- */
+
+.eureka-list-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--eureka-space-sm) var(--eureka-space-md);
+  background: var(--eureka-neutral-100);
+  border: none;
+  border-bottom: var(--eureka-stroke-xs) solid var(--eureka-neutral-300);
+  cursor: default;
+  box-sizing: border-box;
+}
+
+.eureka-list-row--pressed {
+  background: var(--eureka-neutral-200);
+}
+
+.eureka-list-row__title {
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--eureka-neutral-600);
+  margin: 0 0 var(--eureka-space-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eureka-list-row__summary {
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--eureka-neutral-500);
+  margin: 0 0 var(--eureka-space-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.eureka-list-row__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--eureka-space-xs);
+  font-family: var(--font-raleway);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--eureka-neutral-500);
+}
+
+.eureka-list-row__meta svg {
+  width: var(--eureka-icon-sm);
+  height: var(--eureka-icon-sm);
+  flex-shrink: 0;
+}
+
+/* --- EurekaSlideAction (static default pose) --- */
+
+.eureka-slide-action {
+  position: relative;
+  width: 100%;
+  max-width: var(--eureka-slide-design-width);
+  height: var(--eureka-slider-height);
+  box-sizing: border-box;
+  border-radius: 9999px;
+  background: var(--eureka-neutral-600);
+  box-shadow: inset 0 0 0 var(--eureka-stroke-xs) var(--eureka-neutral-300);
+  padding: var(--eureka-space-xxs);
+}
+
+.eureka-slide-action__label {
+  position: absolute;
+  left: calc(
+    var(--eureka-space-xxs) + var(--eureka-slide-min-fill) + var(--eureka-space-sm)
+  );
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--eureka-neutral-100);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(100% - 120px);
+}
+
+.eureka-slide-action__thumb {
+  position: absolute;
+  left: var(--eureka-space-xxs);
+  top: var(--eureka-space-xxs);
+  width: var(--eureka-slide-min-fill);
+  height: calc(var(--eureka-slider-height) - 2 * var(--eureka-space-xxs));
+  background: var(--eureka-neutral-100);
+  border-radius: 9999px;
+  box-shadow:
+    0 4px 4px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 var(--eureka-stroke-xs) var(--eureka-neutral-500);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 37px;
+  box-sizing: border-box;
+}
+
+.eureka-slide-action__arrow {
+  width: 16px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* --- Home transcript card (HomeView homeTranscriptSlotCardBackground) --- */
+
+.eureka-transcript-card {
+  background: var(--eureka-neutral-100);
+  border-radius: var(--eureka-radius-md);
+  box-shadow: inset 0 0 0 var(--eureka-stroke-xs) var(--eureka-neutral-200);
+  padding: var(--eureka-space-md);
+  box-sizing: border-box;
+}
+
+/* 3 body lines + md*2 vertical padding */
+.eureka-transcript-card--fixed {
+  min-height: calc(24px * 3 + 2 * var(--eureka-space-md));
+}
+
+/* --- Text link (SwiftUI accent / secondary) --- */
+
+.eureka-text-link {
+  font-family: var(--font-raleway);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--eureka-action-primary);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: default;
+}
+
+.eureka-text-link--secondary {
+  color: var(--eureka-text-secondary);
+}
+
+/* --- ContentView save banner --- */
+
+.eureka-banner {
+  background: var(--eureka-surface);
+  border-radius: var(--eureka-radius-md);
+  padding: var(--eureka-space-md);
+  text-align: center;
+  max-width: 100%;
+}
+
+/* --- Phone frame (reference device) --- */
+
+.eureka-phone {
+  width: 390px;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: var(--eureka-radius-lg);
+  border: 2px solid var(--eureka-neutral-300);
+  overflow: hidden;
+  background: var(--eureka-background);
+  box-shadow: 0 4px 24px rgba(45, 45, 45, 0.08);
+}
+
+.eureka-phone__inner {
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.eureka-phone--drawer .eureka-phone__inner {
+  background: var(--eureka-drawer-bg);
+}
+
+/* --- iOS-style alert (system chrome; not a Eureka component) --- */
+
+.eureka-ios-alert-layer {
+  position: relative;
+  min-height: 420px;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--eureka-space-lg);
+  box-sizing: border-box;
+}
+
+.eureka-ios-alert {
+  width: 270px;
+  max-width: 100%;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(20px);
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+
+.eureka-ios-alert__title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  padding: var(--eureka-space-md) var(--eureka-space-md) var(--eureka-space-xs);
+  color: #000;
+}
+
+.eureka-ios-alert__message {
+  font-size: 13px;
+  line-height: 18px;
+  color: #000;
+  padding: 0 var(--eureka-space-md) var(--eureka-space-md);
+}
+
+.eureka-ios-alert__actions {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.36);
+  display: flex;
+  flex-direction: column;
+}
+
+.eureka-ios-alert__btn {
+  font-size: 17px;
+  line-height: 22px;
+  padding: 11px;
+  border: none;
+  background: transparent;
+  cursor: default;
+  color: #007aff;
+}
+
+.eureka-ios-alert__btn--destructive {
+  color: #ff3b30;
+}
+
+.eureka-ios-alert__btn + .eureka-ios-alert__btn {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.36);
+}
+
+/* --- Spec badge --- */
+
+.eureka-spec-badge {
+  display: inline-block;
+  font-family: var(--font-raleway);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--eureka-neutral-500);
+  border: var(--eureka-stroke-xs) solid var(--eureka-neutral-300);
+  padding: var(--eureka-space-xs) var(--eureka-space-sm);
+  border-radius: var(--eureka-radius-sm);
+  margin-bottom: var(--eureka-space-sm);
+}
+
+.eureka-spec-section .eureka-phone {
+  opacity: 0.92;
+  border-style: dashed;
+}
+
+/* --- Page layout --- */
+
+.eureka-gallery-body {
+  margin: 0;
+  background: var(--eureka-neutral-200);
+  color: var(--eureka-text-primary);
+  font-family: var(--font-raleway);
+}
+
+.eureka-gallery-header {
+  background: var(--eureka-neutral-100);
+  border-bottom: var(--eureka-stroke-xs) solid var(--eureka-neutral-300);
+  padding: var(--eureka-space-md) var(--eureka-space-lg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.eureka-gallery-header h1 {
+  font-family: var(--font-bree);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
+  margin: 0 0 var(--eureka-space-xs);
+}
+
+.eureka-gallery-header p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--eureka-text-secondary);
+  max-width: 720px;
+}
+
+.eureka-gallery-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--eureka-space-lg);
+}
+
+.eureka-gallery-section {
+  margin-bottom: var(--eureka-space-xl);
+}
+
+.eureka-gallery-section h2 {
+  font-family: var(--font-bree);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+  margin: 0 0 var(--eureka-space-md);
+  color: var(--eureka-text-primary);
+}
+
+.eureka-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: var(--eureka-space-lg);
+  align-items: start;
+}
+
+.eureka-mock-caption {
+  font-family: var(--font-raleway);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--eureka-text-secondary);
+  margin: var(--eureka-space-sm) 0 0;
+  max-width: 390px;
+}
+
+.eureka-mock-block {
+  margin-bottom: var(--eureka-space-xl);
+}
+
+.eureka-mock-block h3 {
+  font-family: var(--font-raleway);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 var(--eureka-space-sm);
+  color: var(--eureka-text-primary);
+}
+
+/* --- Drawer header row --- */
+
+.eureka-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--eureka-space-sm) 0;
+  padding-right: var(--eureka-space-sm);
+}
+
+/* --- Home hero hint --- */
+
+.eureka-home-hint {
+  text-align: center;
+  padding: 0 var(--eureka-space-lg) 20px;
+}
+
+/* --- Copy inventory tables --- */
+
+.eureka-inventory {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-raleway);
+  font-size: 12px;
+  line-height: 16px;
+  background: var(--eureka-neutral-100);
+  border-radius: var(--eureka-radius-sm);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 var(--eureka-stroke-xs) var(--eureka-neutral-200);
+}
+
+.eureka-inventory th,
+.eureka-inventory td {
+  padding: var(--eureka-space-sm) var(--eureka-space-md);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: var(--eureka-stroke-xs) solid var(--eureka-neutral-200);
+}
+
+.eureka-inventory th {
+  font-weight: 600;
+  color: var(--eureka-text-primary);
+  background: var(--eureka-neutral-200);
+}
+
+.eureka-inventory td {
+  color: var(--eureka-text-secondary);
+}
+
+.eureka-inventory tr:last-child td {
+  border-bottom: none;
+}

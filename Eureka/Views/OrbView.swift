@@ -13,14 +13,39 @@ enum OrbVisualState: Equatable {
     case listening
 }
 
-/// Fires on the main run loop every 0.05s so orb smoothing can read the latest `state` / `voiceLevel` from the view.
+// MARK: - Voice / Rive responsiveness (tune here)
+
+/// Central place to adjust how tightly the orb follows the mic. Higher lerp = less “ease,” more snap each tick.
+private enum OrbDynamics {
+    /// How often we sample `voiceLevel` and push Rive inputs. Lower = quicker reactions (more CPU wakeups).
+    static let tickInterval: TimeInterval = 0.04
+
+    /// While listening: fraction of the error toward mic level closed **per tick** when the mic is **louder** than our smoothed level.
+    static let volumeLerpAttack: Double = 0.88
+    /// While listening: fraction closed **per tick** when the mic is **quieter** — keep this **higher** than attack so drops don’t “float.”
+    static let volumeLerpRelease: Double = 0.96
+
+    /// Exponent on normalized mic (0…1.5); below 1 boosts quieter speech so motion feels more dramatic.
+    static let volumeCurveExponent: Double = 0.82
+    /// Scales the value sent to Rive `volume` before the 0…100 clamp (higher = bigger swings).
+    static let volumeSendGain: Double = 1.12
+
+    /// How fast `idlePulse` chases its target while listening (added to a base). Higher = orb “breathes” with speech faster.
+    static let pulseLerpListeningExtra: Double = 0.38
+    /// Dampening from boosted mic into pulse height; higher = pulse reacts more to volume shape.
+    static let pulseMicWeight: Double = 0.58
+    /// Floor added to pulse while listening so very quiet speech still moves a bit.
+    static let pulseMicFloor: Double = 14
+}
+
+/// Fires on the main run loop so orb smoothing can read the latest `state` / `voiceLevel` from the view.
 private final class OrbTickEmitter: ObservableObject {
     @Published private(set) var tick: Int = 0
     private var timer: Timer?
 
     func start() {
         stop()
-        let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: OrbDynamics.tickInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.tick += 1
             }
@@ -77,8 +102,9 @@ struct OrbView: View {
     @State private var idleRetreatStartPulse: Double = 0
     @State private var isRetreatingToIdleMin: Bool = false
     private let idlePulseMinimum: Double = 0
+    private static let orbScaleDuration: TimeInterval = 0.4
     /// Cubic-bezier timing for idle <-> listening scale transitions.
-    private let orbScaleAnimation = Animation.timingCurve(0.22, 0.0, 0.2, 1.0, duration: 0.4)
+    private let orbScaleAnimation = Animation.timingCurve(0.22, 0.0, 0.2, 1.0, duration: Self.orbScaleDuration)
     @State private var visualSize: CGFloat = 180
 
     var body: some View {
@@ -97,7 +123,8 @@ struct OrbView: View {
                 applyRiveSmoothedInputs()
                 clearRiveHostingSurface()
             }
-            .onChange(of: state) { _, newState in
+            .onChange(of: state) { oldState, newState in
+                playScaleTransitionHaptic(from: oldState, to: newState)
                 withAnimation(orbScaleAnimation) {
                     visualSize = targetOrbSize(for: newState)
                 }
@@ -134,14 +161,17 @@ struct OrbView: View {
                 let mic = Double(voiceLevel)
 
                 let volTarget = state == .listening ? mic : 0.0
-                let volLerp: Double = state == .listening ? 0.8 : 0.04
+                let volLerp: Double = {
+                    guard state == .listening else { return 0.04 }
+                    return volTarget >= currentVolume ? OrbDynamics.volumeLerpAttack : OrbDynamics.volumeLerpRelease
+                }()
                 currentVolume += (volTarget - currentVolume) * volLerp
 
                 let cv = max(0, currentVolume)
-                let rawBoosted = pow(min(cv, 150) / 100.0, 1.0) * 145.0
-                let pulseListenTarget = rawBoosted * 0.45 + 18
+                let rawBoosted = pow(min(cv, 150) / 100.0, OrbDynamics.volumeCurveExponent) * 145.0
+                let pulseListenTarget = rawBoosted * OrbDynamics.pulseMicWeight + OrbDynamics.pulseMicFloor
                 let pulseTarget = sineValue * (1 - listeningBlend) + pulseListenTarget * listeningBlend
-                let pulseLerp = 0.04 + listeningBlend * 0.22
+                let pulseLerp = 0.04 + listeningBlend * OrbDynamics.pulseLerpListeningExtra
                 if !isRetreatingToIdleMin {
                     currentPulse += (pulseTarget - currentPulse) * pulseLerp
                 }
@@ -177,7 +207,7 @@ struct OrbView: View {
 
     private func computedRiveVolume() -> Float {
         let cv = max(0, currentVolume)
-        let boostedVolume = pow(min(cv, 150) / 100.0, 1.0) * 145.0
+        let boostedVolume = pow(min(cv, 150) / 100.0, OrbDynamics.volumeCurveExponent) * 145.0 * OrbDynamics.volumeSendGain
         let clampedVolume = min(max(boostedVolume, 0), 100)
         return Float(clampedVolume)
     }
@@ -273,18 +303,43 @@ struct OrbView: View {
     private func targetOrbSize(for visualState: OrbVisualState) -> CGFloat {
         visualState == .listening ? listeningOrbSize : idleOrbSize
     }
+
+    private func playScaleTransitionHaptic(from oldState: OrbVisualState, to newState: OrbVisualState) {
+        guard oldState != newState else { return }
+        if oldState == .idle, newState == .listening {
+            playOrbExpandHaptic()
+        } else if oldState == .listening, newState == .idle {
+            playOrbShrinkHaptic()
+        }
+    }
+
+    private func playOrbExpandHaptic() {
+        if #available(iOS 17.0, *) {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.8)
+        } else {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.7)
+        }
+    }
+
+    private func playOrbShrinkHaptic() {
+        if #available(iOS 17.0, *) {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.55)
+        } else {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.45)
+        }
+    }
 }
 
 #Preview("Listening") {
     ZStack {
-        Color(uiColor: .systemBackground).ignoresSafeArea()
+        EurekaColor.neutral100.ignoresSafeArea()
         OrbView(state: .listening, voiceLevel: 68)
     }
 }
 
 #Preview("Idle") {
     ZStack {
-        Color(uiColor: .systemBackground).ignoresSafeArea()
+        EurekaColor.neutral100.ignoresSafeArea()
         OrbView(state: .idle, voiceLevel: 0)
     }
 }
