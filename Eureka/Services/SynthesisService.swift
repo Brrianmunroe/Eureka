@@ -7,16 +7,15 @@ import Foundation
 
 enum SynthesisError: Error {
     case failed
-    case missingApiKey
+    case missingProxyURL
     case providerError(underlying: Error)
 }
 
 extension SynthesisService {
-    /// Returns USER_FLOW–aligned message for synthesis failures.
     static func userFacingMessage(for error: Error) -> String {
         switch error {
-        case SynthesisError.missingApiKey:
-            return "Add your API key in Xcode: Edit Scheme → Run → Environment Variables → ANTHROPIC_API_KEY"
+        case SynthesisError.missingProxyURL:
+            return "Something went wrong on our end. Please try again."
         case SynthesisError.failed:
             return "We couldn't synthesize this right now. Check your connection and try again."
         case SynthesisError.providerError(let underlying):
@@ -26,27 +25,22 @@ extension SynthesisService {
         }
         if let anthropic = error as? AnthropicSynthesisError {
             switch anthropic {
-            case .missingApiKey:
-                return "Add your API key in Xcode: Edit Scheme → Run → Environment Variables → ANTHROPIC_API_KEY"
+            case .missingProxyURL:
+                return "Something went wrong on our end. Please try again."
             case .invalidResponse:
                 return "We couldn't generate a summary. Your recording is saved. Tap Retry to try again."
-            case .unacceptableStatusCode(let code, let snippet):
+            case .unacceptableStatusCode(let code, _):
                 switch code {
-                case 401:
-                    return "Anthropic rejected your API key (401). Update ANTHROPIC_API_KEY in Edit Scheme → Run → Environment Variables."
-                case 403:
-                    return "Access was denied (403). Check that your API key is allowed to use this model and try again."
+                case 401, 403:
+                    return "We're having trouble connecting to our service. Please try again in a moment."
                 case 404:
-                    return "Model or endpoint not found (404). Check ANTHROPIC_MODEL in your scheme, or remove it to use the default model."
+                    return "Our service is temporarily unavailable. Please try again."
                 case 429:
-                    return "Too many requests (429). Wait a moment and tap Retry."
-                case 500, 529:
-                    return "The AI service is temporarily unavailable. Tap Retry in a moment."
+                    return "We're a little busy right now. Wait a moment and tap Retry."
+                case 500, 502, 529:
+                    return "Our service is temporarily unavailable. Tap Retry in a moment."
                 default:
-                    if let snippet, !snippet.isEmpty {
-                        return "The AI service returned an error (\(code)). \(snippet)"
-                    }
-                    return "The AI service returned an error (\(code)). Tap Retry or check your API key and model name."
+                    return "Something went wrong. Please try again."
                 }
             case .networkError(let underlying):
                 return userFacingMessageForNetwork(underlying)
@@ -56,7 +50,7 @@ extension SynthesisService {
             return userFacingMessageForURLError(urlError)
         }
         if error is DecodingError {
-            return "We couldn't read the AI response format. Tap Retry—or your transcript is still saved if you use Save raw notes."
+            return "We couldn't read the response. Tap Retry — or your transcript is still saved if you use Save raw notes."
         }
         let nsError = error as NSError
         if nsError.domain == NSURLErrorDomain {
@@ -103,7 +97,6 @@ extension SynthesisService {
 }
 
 enum SynthesisService {
-    /// Synthesize a transcript into a structured idea. Uses Anthropic by default.
     static func synthesize(
         transcript: String,
         simulateFailure: Bool = false
@@ -116,8 +109,8 @@ enum SynthesisService {
         let provider: AnthropicSynthesisProvider
         do {
             provider = try AnthropicSynthesisProvider()
-        } catch AnthropicSynthesisError.missingApiKey {
-            throw SynthesisError.missingApiKey
+        } catch AnthropicSynthesisError.missingProxyURL {
+            throw SynthesisError.missingProxyURL
         } catch {
             throw SynthesisError.failed
         }

@@ -2,32 +2,33 @@
 //  AnthropicSynthesisProvider.swift
 //  Eureka
 //
-//  Anthropic Claude Haiku implementation. Calls the Messages API and parses JSON output.
+//  Sends synthesis requests through the backend proxy (Cloudflare Worker).
+//  The proxy attaches the Anthropic API key server-side so it never lives on-device.
 //
 
 import Foundation
 
 enum AnthropicSynthesisError: Error {
-    case missingApiKey
+    case missingProxyURL
     case invalidResponse
     case unacceptableStatusCode(Int, bodySnippet: String?)
     case networkError(underlying: Error)
 }
 
 struct AnthropicSynthesisProvider: SynthesisProviding {
-    private let apiKey: String
+    private let proxyURL: URL
     private let model: String
     private let urlSession: URLSession
 
     init(
-        apiKey: String? = ApiConfig.anthropicApiKey,
+        proxyBaseURL: String = ApiConfig.proxyBaseURL,
         model: String = ApiConfig.anthropicModel,
         urlSession: URLSession = .shared
     ) throws {
-        guard let apiKey, !apiKey.isEmpty else {
-            throw AnthropicSynthesisError.missingApiKey
+        guard let url = URL(string: proxyBaseURL), !proxyBaseURL.contains("YOUR_SUBDOMAIN") else {
+            throw AnthropicSynthesisError.missingProxyURL
         }
-        self.apiKey = apiKey
+        self.proxyURL = url
         self.model = model
         self.urlSession = urlSession
     }
@@ -55,11 +56,10 @@ struct AnthropicSynthesisProvider: SynthesisProviding {
 
         let userPrompt = "Transcript:\n\n\(transcript)"
 
-        var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+        var request = URLRequest(url: proxyURL)
         request.httpMethod = "POST"
-        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
-        request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(ApiConfig.proxyAppToken, forHTTPHeaderField: "x-eureka-token")
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         request.httpBody = try encoder.encode(AnthropicRequest(

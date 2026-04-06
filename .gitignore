@@ -1,0 +1,29 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserdata/
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.moved-aside
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Secrets / credentials
+.env
+*.p12
+*.mobileprovision
+*.cer
+
+# Node (proxy/)
+proxy/node_modules/
+proxy/.wrangler/
+
+# Archives
+*.xcarchive
